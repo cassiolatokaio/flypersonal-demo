@@ -1,0 +1,2380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FlyPersonal — Gestão de Studio &amp; Treinamento Personalizado</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            fly: {
+              bg: '#F4F7F9',
+              bgSoft: '#F8FAFC',
+              card: '#FFFFFF',
+              border: '#E2E8F0',
+              teal: '#0D3B49',
+              tealLight: '#145265',
+              tealSoft: '#E6F2F5',
+              orange: '#F58220',
+              orangeDark: '#D96B0F',
+              orangeSoft: '#FFF3E8',
+              gold: '#FBB03B',
+              success: '#10B981',
+              warn: '#F59E0B',
+              danger: '#EF4444'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'Inter', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #F4F7F9;
+      color: #0F172A;
+      font-family: 'Inter', sans-serif;
+    }
+    .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; letter-spacing: -0.02em; }
+    .num { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-fly-orange/20 selection:text-fly-teal flex flex-col">
+
+  <!-- ======================================================================
+       TOPBAR FIXA — PALETA OFICIAL FLYPERSONAL (LIGHT MODE)
+       ====================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-fly-border shadow-xs">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo + Endereço -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="headerLogoSlot" class="shrink-0"></div>
+        <div class="hidden md:block h-8 w-px bg-fly-border"></div>
+        <div class="hidden md:block min-w-0">
+          <div class="text-xs font-bold text-fly-teal truncate">FLY Personal Trainer · Balneário Camboriú/SC</div>
+          <div class="text-[11px] text-slate-500 truncate">Rua 401, nº 137 Sala 04 · Sincronização em Tempo Real</div>
+        </div>
+      </div>
+
+      <!-- Busca Global Rápida (Admin Gabriela) -->
+      <div id="adminGlobalSearchWrap" class="relative flex-1 min-w-[220px] max-w-sm order-3 lg:order-2">
+        <div class="relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
+          <input id="adminGlobalSearchInput" type="text" autocomplete="off"
+            oninput="handleGlobalSearch(this.value)"
+            onfocus="handleGlobalSearch(this.value)"
+            placeholder="Pesquisar aluno por nome, horário, plano ou status..."
+            class="w-full pl-8 pr-8 py-2 rounded-xl bg-fly-bgSoft border border-fly-border text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-fly-orange focus:bg-white transition" />
+          <button id="adminGlobalSearchClear" type="button" onclick="clearGlobalSearch()"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-fly-teal text-xs font-bold">✕</button>
+        </div>
+        <div id="adminGlobalSearchDropdown"
+          class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-fly-border rounded-2xl shadow-xl max-h-80 overflow-y-auto z-50 divide-y divide-fly-border/60">
+        </div>
+      </div>
+
+      <!-- Seletor de Perfil RBAC -->
+      <div class="flex flex-wrap items-center gap-2 order-2 lg:order-3">
+        <div class="inline-flex p-1 rounded-xl bg-fly-bgSoft border border-fly-border">
+          <button id="roleBtnAdmin" type="button" onclick="setRole('admin')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition">
+            Admin · Gabriela
+          </button>
+          <button id="roleBtnTeacher" type="button" onclick="setRole('teacher')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition">
+            Professor
+          </button>
+          <button id="roleBtnStudent" type="button" onclick="setRole('student')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition">
+            Aluno
+          </button>
+        </div>
+
+        <select id="subActorSelect" onchange="changeSubActor(this.value)"
+          class="hidden px-3 py-2 rounded-xl bg-white border border-fly-border text-xs font-semibold text-fly-teal focus:outline-none focus:border-fly-orange shadow-2xs">
+        </select>
+
+        <button type="button" onclick="openWelcomeTourModal()" title="Guia rápido de demonstração"
+          class="px-2.5 py-2 rounded-xl bg-fly-orangeSoft hover:bg-fly-orange hover:text-white text-fly-orangeDark border border-fly-orange/30 text-xs font-bold transition">
+          ? Guia
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegação por Abas -->
+    <div class="max-w-6xl mx-auto px-4">
+      <nav id="navTabs" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2.5 pt-0.5"></nav>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       CONTEÚDO PRINCIPAL
+       ====================================================================== -->
+  <main id="mainContent" class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 pb-16"></main>
+
+  <!-- ======================================================================
+       RODAPÉ
+       ====================================================================== -->
+  <footer class="border-t border-fly-border bg-white py-4 px-4 text-center text-[11px] text-slate-500">
+    <strong class="text-fly-teal">FlyPersonal</strong> · Sistema Profissional de Gestão de Studio · Dados fictícios para demonstração ·
+    <button type="button" onclick="resetDemoData()" class="text-fly-orange hover:underline ml-1 font-bold">Restaurar dados padrão</button>
+  </footer>
+
+  <!-- ======================================================================
+       MODAL REUTILIZÁVEL
+       ====================================================================== -->
+  <div id="modalBackdrop" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg max-h-[90vh] rounded-2xl shadow-2xl border border-fly-border flex flex-col overflow-hidden animate-fade">
+      <div class="px-5 py-4 border-b border-fly-border flex items-center justify-between gap-3 bg-fly-bgSoft">
+        <h3 id="modalTitle" class="font-display font-bold text-base text-fly-teal"></h3>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-lg bg-white border border-fly-border hover:bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-bold transition">✕</button>
+      </div>
+      <div id="modalBody" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       TOAST
+       ====================================================================== -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-20 opacity-0 pointer-events-none z-50 bg-fly-teal text-white px-5 py-3 rounded-full shadow-xl border border-fly-orange/60 text-xs sm:text-sm font-semibold transition-all duration-200 max-w-[92vw] text-center"></div>
+
+  <script>
+    /* ========================================================================
+       1. LOGO SVG INLINE OFICIAL FLYPERSONAL (COM PENA LARANJA)
+       ======================================================================== */
+    function getFlyLogoSVG() {
+      return `
+        <svg width="132" height="46" viewBox="0 0 185 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="FlyPersonal">
+          <!-- Pena laranja oficial acima do 'ly' -->
+          <path d="M50 21.5C54 18 58 17.2 61.5 17.5C74 10.5 93 6.2 114 5C110.5 11.5 104 14.5 98.5 15L96 13.2C92.5 16.8 86.5 18.2 81.5 18L79.5 16.3C75.5 19 69.5 19.6 64 19C59.5 19.2 55 20.6 51.2 23.2L50 21.5Z" fill="#F58220"/>
+          <path d="M53 21.2C70 14.5 89 9.8 109 6.8" stroke="#FBB03B" stroke-width="1.2" stroke-linecap="round"/>
+          <!-- Tipografia geométrica itálica 'Fly' -->
+          <path d="M18 17H48L46 25H27L25 32H42L40 40H23L19 56H10L18 17Z" fill="#0D3B49"/>
+          <path d="M51 24H60L53 56H44L51 24Z" fill="#0D3B49"/>
+          <path d="M63 28H72L75 45L85 28H94L73 68H64L70 55L63 28Z" fill="#0D3B49"/>
+          <text x="11" y="72" font-family="'Inter', sans-serif" font-weight="700" font-size="10.5" letter-spacing="2.8" fill="#64748B">PERSONAL TRAINER</text>
+        </svg>
+      `;
+    }
+
+    /* ========================================================================
+       2. AVATARES PROFISSIONAIS EM SVG INLINE (PROFESSORES DA EQUIPE)
+       ======================================================================== */
+    function getTeacherAvatarSVG(teacherId, sizeClass) {
+      const cls = sizeClass || 'w-10 h-10';
+      const palettes = {
+        'prof-lucas': { bg: '#0D3B49', shirt: '#F58220', hair: '#1E293B', skin: '#F1C29B', initials: 'LM' },
+        'prof-rafael': { bg: '#145265', shirt: '#0D3B49', hair: '#0F172A', skin: '#D89B6C', initials: 'RC' },
+        'prof-fernanda': { bg: '#D96B0F', shirt: '#0D3B49', hair: '#3B2314', skin: '#F5CBA7', initials: 'FL' }
+      };
+      const p = palettes[teacherId] || palettes['prof-lucas'];
+      return `
+        <div class="${cls} rounded-full overflow-hidden border-2 border-white shadow-sm shrink-0 bg-fly-tealSoft flex items-center justify-center">
+          <svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <rect width="80" height="80" fill="${p.bg}" />
+            <circle cx="40" cy="68" r="24" fill="${p.shirt}" />
+            <rect x="34" y="42" width="12" height="10" rx="5" fill="${p.skin}" />
+            <circle cx="40" cy="31" r="14" fill="${p.skin}" />
+            <path d="M26 28C26 19 32 15 40 15C48 15 54 19 54 28C51 23 46 21 40 21C34 21 29 23 26 28Z" fill="${p.hair}" />
+            <text x="40" y="71" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="11" fill="#FFFFFF">${p.initials}</text>
+          </svg>
+        </div>
+      `;
+    }
+
+    function getStudentAvatarHTML(student, sizeClass) {
+      const cls = sizeClass || 'w-10 h-10';
+      const customPhoto = appState.studentPhotos[student.id];
+      if (customPhoto) {
+        return `<img src="${customPhoto}" alt="${escapeHtml(student.name)}" class="${cls} rounded-full object-cover border-2 border-fly-orange/40 shadow-xs shrink-0" />`;
+      }
+      const parts = String(student.name || 'AL').trim().split(' ');
+      const initials = (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+      return `
+        <div class="${cls} rounded-full bg-fly-tealSoft text-fly-teal border border-fly-teal/20 font-display font-bold text-xs flex items-center justify-center shrink-0">
+          ${escapeHtml(initials)}
+        </div>
+      `;
+    }
+
+    /* ========================================================================
+       3. UTILITÁRIOS DE SEGURANÇA, FORMATAÇÃO E ÁUDIO
+       ======================================================================== */
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        el.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    function openModal(title, bodyHtml) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function playBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(980, ctx.currentTime);
+        gain.gain.setValueAtTime(0.16, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.32);
+      } catch (e) {}
+    }
+
+    /* ========================================================================
+       4. ESTADO INICIAL COMPLETO (DADOS FICTÍCIOS REALISTAS DO STUDIO)
+       ======================================================================== */
+    const STORAGE_KEY = 'flypersonal_studio_demo_v4';
+
+    function createInitialState() {
+      return {
+        role: 'admin',
+        activeTab: 'overview',
+        selectedTeacherId: 'prof-lucas',
+        selectedStudentId: 'stu-1',
+        selectedRoomStudentId: 'stu-1',
+        selectedSlotId: 'slot-08',
+        studentDirectoryFilter: 'all',
+        studentPhotos: {},
+        rules: {
+          maxCapacityPerHour: 4,
+          cancelNoticeHours: 4,
+          rescheduleNoticeHours: 2,
+          creditValidityDays: 30,
+          cleaningMonthly: 1850,
+          cleaningPerson: 'Dona Maria (Ter / Qui / Sáb)',
+          fixedCostsMonthly: 4200
+        },
+        teachers: [
+          {
+            id: 'prof-lucas',
+            name: 'Prof. Lucas Mendes',
+            cref: 'CREF 024819-G/SC',
+            specialty: 'Força, Hipertrofia & Mobilidade',
+            shift: 'Manhã (07h – 12h)',
+            hourlyRate: 45,
+            weeklyHours: 25
+          },
+          {
+            id: 'prof-rafael',
+            name: 'Prof. Rafael Costa',
+            cref: 'CREF 029104-G/SC',
+            specialty: 'Reabilitação Articular & Core',
+            shift: 'Tarde (14h – 17h)',
+            hourlyRate: 45,
+            weeklyHours: 15
+          },
+          {
+            id: 'prof-fernanda',
+            name: 'Profª. Fernanda Lima',
+            cref: 'CREF 031442-G/SC',
+            specialty: 'Condicionamento Metabólico & Glúteos',
+            shift: 'Noite (18h – 21h)',
+            hourlyRate: 48,
+            weeklyHours: 15
+          }
+        ],
+        students: [
+          {
+            id: 'stu-1',
+            name: 'Camila Rocha',
+            phone: '5547999112233',
+            plan: '3x Semana · Trimestral',
+            monthlyFee: 690,
+            paymentStatus: 'paid',
+            dueDate: '2026-12-10',
+            receiptName: 'comprovante_pix_camila.pdf',
+            fixedDays: 'Seg / Qua / Sex · 08:00',
+            fixedSlotId: 'slot-08',
+            credits: 1,
+            streakWeeks: 9,
+            lastCheckInDaysAgo: 0,
+            clinicalAlert: 'Condromalácia patelar leve à direita (evitar agachamento profundo com carga excessiva).',
+            handoverNote: 'Última aula evoluiu bem no Leg Press 45° com 90kg sem desconforto.',
+            workoutTitle: 'Treino A — Inferiores, Empurrar & Core',
+            exercises: [
+              { id: 'ex-1', name: 'Agachamento Goblet com Halter', rx: '4x 12 reps · Desc 60s', weight: '18', reps: '12', doneSets: 2, totalSets: 4, pain: '' },
+              { id: 'ex-2', name: 'Supino Inclinado com Halteres', rx: '3x 10–12 reps · Desc 60s', weight: '14', reps: '12', doneSets: 1, totalSets: 3, pain: '' },
+              { id: 'ex-3', name: 'Elevação Pélvica na Máquina', rx: '4x 12 reps · Desc 75s', weight: '60', reps: '12', doneSets: 0, totalSets: 4, pain: '' },
+              { id: 'ex-4', name: 'Prancha Frontal Isométrica', rx: '3x 40s · Desc 45s', weight: '0', reps: '40s', doneSets: 0, totalSets: 3, pain: '' }
+            ],
+            history: [
+              { date: '08/12/2026', workout: 'Treino B — Dorsal & Posterior', teacher: 'Prof. Lucas Mendes', note: 'Subiu carga na Remada Baixa para 35kg.' },
+              { date: '05/12/2026', workout: 'Treino A — Inferiores & Core', teacher: 'Prof. Lucas Mendes', note: 'Execução impecável, zero dor no joelho.' }
+            ]
+          },
+          {
+            id: 'stu-2',
+            name: 'Henrique Almeida',
+            phone: '5547999223344',
+            plan: '3x Semana · Mensal',
+            monthlyFee: 740,
+            paymentStatus: 'pending',
+            dueDate: '2026-12-10',
+            receiptName: null,
+            fixedDays: 'Seg / Qua / Sex · 08:00',
+            fixedSlotId: 'slot-08',
+            credits: 0,
+            streakWeeks: 5,
+            lastCheckInDaysAgo: 0,
+            clinicalAlert: 'Protusão discal L4-L5 controlada (manter coluna neutra no Stiff e Remada).',
+            handoverNote: 'Focar em controle excêntrico na Puxada Alta.',
+            workoutTitle: 'Treino B — Puxar, Posterior & Postura',
+            exercises: [
+              { id: 'ex-h1', name: 'Puxada Alta Pegada Neutra', rx: '4x 10–12 reps · Desc 75s', weight: '55', reps: '10', doneSets: 3, totalSets: 4, pain: '' },
+              { id: 'ex-h2', name: 'Cadeira Flexora', rx: '4x 12 reps · Desc 60s', weight: '45', reps: '12', doneSets: 2, totalSets: 4, pain: '' },
+              { id: 'ex-h3', name: 'Pallof Press na Polia', rx: '3x 12/lado · Desc 45s', weight: '15', reps: '12', doneSets: 0, totalSets: 3, pain: '' }
+            ],
+            history: [
+              { date: '08/12/2026', workout: 'Treino A — Empurrar & Quadríceps', teacher: 'Prof. Lucas Mendes', note: 'Ótima estabilidade de tronco.' }
+            ]
+          },
+          {
+            id: 'stu-3',
+            name: 'Sofia Martins',
+            phone: '5547999334455',
+            plan: '2x Semana · Semestral',
+            monthlyFee: 540,
+            paymentStatus: 'paid',
+            dueDate: '2026-12-08',
+            receiptName: 'recibo_sofia_dez.pdf',
+            fixedDays: 'Ter / Qui · 09:00',
+            fixedSlotId: 'slot-09',
+            credits: 2,
+            streakWeeks: 14,
+            lastCheckInDaysAgo: 1,
+            clinicalAlert: 'Nenhuma restrição clínica.',
+            handoverNote: 'Preparando para prova de 5km na Av. Atlântica.',
+            workoutTitle: 'Treino A — Full Body & Corrida',
+            exercises: [
+              { id: 'ex-s1', name: 'Afundo Búlgaro com Halteres', rx: '3x 10/lado · Desc 60s', weight: '12', reps: '10', doneSets: 0, totalSets: 3, pain: '' },
+              { id: 'ex-s2', name: 'Remada Curvada com Halteres', rx: '3x 12 reps · Desc 60s', weight: '12', reps: '12', doneSets: 0, totalSets: 3, pain: '' }
+            ],
+            history: [
+              { date: '09/12/2026', workout: 'Treino B — Posterior & Core', teacher: 'Prof. Lucas Mendes', note: 'Ritmo muito bom.' }
+            ]
+          },
+          {
+            id: 'stu-4',
+            name: 'Bruno Oliveira',
+            phone: '5547999445566',
+            plan: '3x Semana · Mensal',
+            monthlyFee: 740,
+            paymentStatus: 'pending',
+            dueDate: '2026-12-05',
+            receiptName: null,
+            fixedDays: 'Seg / Qua / Sex · 18:00',
+            fixedSlotId: 'slot-18',
+            credits: 1,
+            streakWeeks: 1,
+            lastCheckInDaysAgo: 9,
+            clinicalAlert: 'Tendinite supraespinal prévia no ombro esquerdo.',
+            handoverNote: 'Faltou às últimas 3 sessões por viagem a trabalho — acionar no WhatsApp.',
+            workoutTitle: 'Treino A — Retomada & Escápula',
+            exercises: [
+              { id: 'ex-b1', name: 'Leg Press 45°', rx: '4x 12 reps · Desc 75s', weight: '120', reps: '12', doneSets: 0, totalSets: 4, pain: '' },
+              { id: 'ex-b2', name: 'Face Pull na Polia', rx: '3x 15 reps · Desc 45s', weight: '15', reps: '15', doneSets: 0, totalSets: 3, pain: '' }
+            ],
+            history: [
+              { date: '01/12/2026', workout: 'Treino B — Dorsal & Core', teacher: 'Profª. Fernanda Lima', note: 'Sem desconforto no ombro.' }
+            ]
+          },
+          {
+            id: 'stu-5',
+            name: 'Patrícia Souza',
+            phone: '5547999556677',
+            plan: '2x Semana · Trimestral',
+            monthlyFee: 580,
+            paymentStatus: 'paid',
+            dueDate: '2026-12-10',
+            receiptName: 'pix_patricia_dez.png',
+            fixedDays: 'Ter / Qui · 15:00',
+            fixedSlotId: 'slot-15',
+            credits: 0,
+            streakWeeks: 7,
+            lastCheckInDaysAgo: 2,
+            clinicalAlert: 'Gestante 22 semanas — evitar decúbito dorsal prolongado e impacto.',
+            handoverNote: 'Priorizar respiração diafragmática e fortalecimento pélvico.',
+            workoutTitle: 'Treino Gestante — Mobilidade & Força Leve',
+            exercises: [
+              { id: 'ex-p1', name: 'Agachamento no Banco', rx: '3x 12 reps · Desc 60s', weight: '8', reps: '12', doneSets: 0, totalSets: 3, pain: '' },
+              { id: 'ex-p2', name: 'Remada Sentada na Polia', rx: '3x 12 reps · Desc 60s', weight: '25', reps: '12', doneSets: 0, totalSets: 3, pain: '' }
+            ],
+            history: [
+              { date: '08/12/2026', workout: 'Treino Gestante B', teacher: 'Prof. Rafael Costa', note: 'Pressão e frequência cardíaca ótimas.' }
+            ]
+          },
+          {
+            id: 'stu-6',
+            name: 'Eduardo Nogueira',
+            phone: '5547999667788',
+            plan: '3x Semana · Semestral',
+            monthlyFee: 640,
+            paymentStatus: 'paid',
+            dueDate: '2026-12-10',
+            receiptName: 'pix_eduardo_dez.pdf',
+            fixedDays: 'Seg / Qua / Sex · 08:00',
+            fixedSlotId: 'slot-08',
+            credits: 0,
+            streakWeeks: 11,
+            lastCheckInDaysAgo: 0,
+            clinicalAlert: 'Nenhuma restrição clínica.',
+            handoverNote: 'Foco em hipertrofia de superiores.',
+            workoutTitle: 'Treino C — Ombros & Braços',
+            exercises: [
+              { id: 'ex-e1', name: 'Desenvolvimento com Halteres', rx: '4x 10 reps · Desc 75s', weight: '20', reps: '10', doneSets: 2, totalSets: 4, pain: '' },
+              { id: 'ex-e2', name: 'Tríceps Corda na Polia', rx: '3x 12 reps · Desc 60s', weight: '25', reps: '12', doneSets: 1, totalSets: 3, pain: '' }
+            ],
+            history: [
+              { date: '08/12/2026', workout: 'Treino B — Costas & Bíceps', teacher: 'Prof. Lucas Mendes', note: 'Excelente intensidade.' }
+            ]
+          }
+        ],
+        slots: [
+          {
+            id: 'slot-07',
+            time: '07:00',
+            endTime: '08:00',
+            hoursFromNow: -1,
+            teacherId: 'prof-lucas',
+            bookedStudentIds: ['stu-3', 'stu-6'],
+            checkedInIds: ['stu-3', 'stu-6'],
+            waitlistIds: []
+          },
+          {
+            id: 'slot-08',
+            time: '08:00',
+            endTime: '09:00',
+            hoursFromNow: 0,
+            teacherId: 'prof-lucas',
+            bookedStudentIds: ['stu-1', 'stu-2', 'stu-6'],
+            checkedInIds: ['stu-1', 'stu-2', 'stu-6'],
+            waitlistIds: []
+          },
+          {
+            id: 'slot-09',
+            time: '09:00',
+            endTime: '10:00',
+            hoursFromNow: 1,
+            teacherId: 'prof-lucas',
+            bookedStudentIds: ['stu-3', 'stu-5'],
+            checkedInIds: [],
+            waitlistIds: []
+          },
+          {
+            id: 'slot-10',
+            time: '10:00',
+            endTime: '11:00',
+            hoursFromNow: 2,
+            teacherId: 'prof-lucas',
+            bookedStudentIds: ['stu-1', 'stu-2', 'stu-3', 'stu-6'],
+            checkedInIds: [],
+            waitlistIds: ['stu-4']
+          },
+          {
+            id: 'slot-15',
+            time: '15:00',
+            endTime: '16:00',
+            hoursFromNow: 7,
+            teacherId: 'prof-rafael',
+            bookedStudentIds: ['stu-5'],
+            checkedInIds: [],
+            waitlistIds: []
+          },
+          {
+            id: 'slot-18',
+            time: '18:00',
+            endTime: '19:00',
+            hoursFromNow: 10,
+            teacherId: 'prof-fernanda',
+            bookedStudentIds: ['stu-4', 'stu-2'],
+            checkedInIds: [],
+            waitlistIds: []
+          },
+          {
+            id: 'slot-19',
+            time: '19:00',
+            endTime: '20:00',
+            hoursFromNow: 11,
+            teacherId: 'prof-fernanda',
+            bookedStudentIds: ['stu-1'],
+            checkedInIds: [],
+            waitlistIds: []
+          }
+        ],
+        leads: [
+          {
+            id: 'lead-1',
+            name: 'Mariana Tavares',
+            phone: '5547998110022',
+            goal: 'Emagrecimento & Postura',
+            slotId: 'slot-09',
+            stage: 'Agendada',
+            notes: 'Indicada pela Camila Rocha. Quer conhecer a metodologia.'
+          },
+          {
+            id: 'lead-2',
+            name: 'Rodrigo Vasconcelos',
+            phone: '5547998223344',
+            goal: 'Dor Lombar & Fortalecimento',
+            slotId: 'slot-15',
+            stage: 'Realizada',
+            notes: 'Fez aula experimental ontem com Prof. Rafael e adorou o acompanhamento.'
+          },
+          {
+            id: 'lead-3',
+            name: 'Beatriz Monteiro',
+            phone: '5547998334455',
+            goal: 'Condicionamento & Corrida',
+            slotId: 'slot-19',
+            stage: 'Proposta Enviada',
+            notes: 'Enviado plano Trimestral 3x/sem (R$ 690/mês). Fechando hoje.'
+          }
+        ]
+      };
+    }
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.students && parsed.slots) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return createInitialState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    function resetDemoData() {
+      appState = createInitialState();
+      saveState();
+      renderApp();
+      showToast('Dados padrão da FlyPersonal restaurados!');
+    }
+
+    /* ========================================================================
+       5. HELPERS DE DOMÍNIO (PROFESSORES, ALUNOS, HORÁRIOS, DRE)
+       ======================================================================== */
+    function getTeacher(id) {
+      return appState.teachers.find((t) => t.id === id) || appState.teachers[0];
+    }
+
+    function getStudent(id) {
+      return appState.students.find((s) => s.id === id) || appState.students[0];
+    }
+
+    function getSlot(id) {
+      return appState.slots.find((s) => s.id === id) || appState.slots[0];
+    }
+
+    function getTrialLeadsForSlot(slotId) {
+      return appState.leads.filter((l) => l.slotId === slotId && l.stage === 'Agendada');
+    }
+
+    function calculateFinancialSummary() {
+      const paid = appState.students
+        .filter((s) => s.paymentStatus === 'paid')
+        .reduce((acc, s) => acc + Number(s.monthlyFee || 0), 0);
+
+      const pending = appState.students
+        .filter((s) => s.paymentStatus !== 'paid')
+        .reduce((acc, s) => acc + Number(s.monthlyFee || 0), 0);
+
+      const grossRevenue = paid + pending;
+
+      const teachersPayroll = appState.teachers.reduce((acc, t) => {
+        return acc + Number(t.hourlyRate || 0) * Number(t.weeklyHours || 0) * 4.33;
+      }, 0);
+
+      const cleaningCost = Number(appState.rules.cleaningMonthly || 0);
+      const fixedCosts = Number(appState.rules.fixedCostsMonthly || 0);
+      const totalExpenses = teachersPayroll + cleaningCost + fixedCosts;
+      const netProfit = paid - totalExpenses;
+      const marginPct = paid > 0 ? Math.round((netProfit / paid) * 100) : 0;
+
+      return {
+        paid,
+        pending,
+        grossRevenue,
+        teachersPayroll,
+        cleaningCost,
+        fixedCosts,
+        totalExpenses,
+        netProfit,
+        marginPct
+      };
+    }
+
+    /* ========================================================================
+       6. NAVEGAÇÃO ENTRE PERFIS (ADMIN / PROFESSOR / ALUNO)
+       ======================================================================== */
+    function setRole(newRole) {
+      appState.role = newRole;
+      if (newRole === 'admin') appState.activeTab = 'overview';
+      if (newRole === 'teacher') appState.activeTab = 'liveRoom';
+      if (newRole === 'student') appState.activeTab = 'myWorkout';
+      saveState();
+      renderApp();
+    }
+
+    function setTab(tabId) {
+      appState.activeTab = tabId;
+      saveState();
+      renderApp();
+    }
+
+    function changeSubActor(val) {
+      if (appState.role === 'teacher') {
+        appState.selectedTeacherId = val;
+      } else if (appState.role === 'student') {
+        appState.selectedStudentId = val;
+      }
+      saveState();
+      renderApp();
+    }
+
+    function renderHeaderControls() {
+      document.getElementById('headerLogoSlot').innerHTML = getFlyLogoSVG();
+
+      const btnAdmin = document.getElementById('roleBtnAdmin');
+      const btnTeacher = document.getElementById('roleBtnTeacher');
+      const btnStudent = document.getElementById('roleBtnStudent');
+
+      const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-fly-teal text-white shadow-xs';
+      const inactiveCls = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-fly-teal';
+
+      btnAdmin.className = appState.role === 'admin' ? activeCls : inactiveCls;
+      btnTeacher.className = appState.role === 'teacher' ? activeCls : inactiveCls;
+      btnStudent.className = appState.role === 'student' ? activeCls : inactiveCls;
+
+      const subSelect = document.getElementById('subActorSelect');
+      const searchWrap = document.getElementById('adminGlobalSearchWrap');
+
+      if (appState.role === 'admin') {
+        subSelect.classList.add('hidden');
+        searchWrap.classList.remove('hidden');
+      } else if (appState.role === 'teacher') {
+        searchWrap.classList.add('hidden');
+        subSelect.classList.remove('hidden');
+        subSelect.innerHTML = appState.teachers.map((t) =>
+          `<option value="${escapeHtml(t.id)}" ${t.id === appState.selectedTeacherId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`
+        ).join('');
+      } else {
+        searchWrap.classList.add('hidden');
+        subSelect.classList.remove('hidden');
+        subSelect.innerHTML = appState.students.map((s) =>
+          `<option value="${escapeHtml(s.id)}" ${s.id === appState.selectedStudentId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+        ).join('');
+      }
+
+      const tabsMap = {
+        admin: [
+          { id: 'overview', label: 'Visão Geral & CRM' },
+          { id: 'schedule', label: 'Agenda & Turnos' },
+          { id: 'studentsDir', label: 'Alunos (Ficha 360º)' },
+          { id: 'finance', label: 'Financeiro (DRE)' },
+          { id: 'rules', label: 'Regras & Equipe' }
+        ],
+        teacher: [
+          { id: 'liveRoom', label: 'Meu Turno (Sala Ao Vivo)' },
+          { id: 'teacherAgenda', label: 'Agenda do Turno' }
+        ],
+        student: [
+          { id: 'myWorkout', label: 'Meu Treino' },
+          { id: 'myBooking', label: 'Agenda & Reposições' },
+          { id: 'myProgress', label: 'Minha Evolução' }
+        ]
+      };
+
+      const tabs = tabsMap[appState.role] || tabsMap.admin;
+      if (!tabs.some((t) => t.id === appState.activeTab)) {
+        appState.activeTab = tabs[0].id;
+      }
+
+      document.getElementById('navTabs').innerHTML = tabs.map((t) => {
+        const isAct = t.id === appState.activeTab;
+        return `
+          <button type="button" onclick="setTab('${t.id}')"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition border ${
+              isAct
+                ? 'bg-fly-orange text-white border-fly-orange shadow-xs'
+                : 'bg-fly-bgSoft text-slate-600 border-fly-border hover:border-fly-teal/40 hover:text-fly-teal'
+            }">
+            ${escapeHtml(t.label)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    /* ========================================================================
+       7. BUSCA GLOBAL DE CLIENTES + FICHA 360º (ADMIN GABRIELA)
+       ======================================================================== */
+    function handleGlobalSearch(rawQuery) {
+      const q = String(rawQuery || '').trim().toLowerCase();
+      const clearBtn = document.getElementById('adminGlobalSearchClear');
+      const dropdown = document.getElementById('adminGlobalSearchDropdown');
+
+      if (!q) {
+        clearBtn.classList.add('hidden');
+        dropdown.classList.add('hidden');
+        dropdown.innerHTML = '';
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      const matches = appState.students.filter((s) => {
+        const payLabel = s.paymentStatus === 'paid' ? 'pago em dia' : 'pendente atrasado';
+        const churnLabel = s.lastCheckInDaysAgo >= 7 ? 'churn risco falta' : '';
+        const blob = `${s.name} ${s.fixedDays} ${s.plan} ${payLabel} ${churnLabel}`.toLowerCase();
+        return blob.includes(q);
+      });
+
+      if (!matches.length) {
+        dropdown.innerHTML = `<div class="p-4 text-xs text-slate-500 text-center">Nenhum aluno encontrado para "${escapeHtml(rawQuery)}".</div>`;
+      } else {
+        dropdown.innerHTML = matches.map((s) => {
+          const isPaid = s.paymentStatus === 'paid';
+          return `
+            <button type="button" onclick="openStudent360('${escapeHtml(s.id)}', 'summary')"
+              class="w-full text-left px-4 py-3 hover:bg-fly-bgSoft transition flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${getStudentAvatarHTML(s, 'w-8 h-8')}
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-fly-teal truncate">${escapeHtml(s.name)}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${escapeHtml(s.fixedDays)} · ${escapeHtml(s.plan)}</div>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+                ${isPaid ? 'Pago' : 'Pendente'}
+              </span>
+            </button>
+          `;
+        }).join('');
+      }
+      dropdown.classList.remove('hidden');
+    }
+
+    function clearGlobalSearch() {
+      const inp = document.getElementById('adminGlobalSearchInput');
+      if (inp) inp.value = '';
+      handleGlobalSearch('');
+    }
+
+    function openStudent360(studentId, subTab) {
+      clearGlobalSearch();
+      const s = getStudent(studentId);
+      const activeSub = subTab || 'summary';
+      const isPaid = s.paymentStatus === 'paid';
+      const waPhone = String(s.phone || '').replace(/\D/g, '');
+      const waMsg = encodeURIComponent(`Olá ${s.name.split(' ')[0]}! Tudo bem? Aqui é a Gabriela da FlyPersonal.`);
+
+      let bodySection = '';
+      if (activeSub === 'summary') {
+        bodySection = `
+          <div class="p-3.5 rounded-xl bg-fly-bgSoft border border-fly-border space-y-2 text-xs">
+            <div class="flex justify-between"><span class="text-slate-500">Plano:</span><strong class="text-fly-teal">${escapeHtml(s.plan)}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Horário Fixo:</span><strong class="text-fly-teal">${escapeHtml(s.fixedDays)}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Créditos de Reposição:</span><strong class="text-fly-orange">${s.credits} aula(s)</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Frequência Seguida:</span><strong>${s.streakWeeks} semanas</strong></div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <strong>Alerta Clínico:</strong> ${escapeHtml(s.clinicalAlert)}
+          </div>
+          <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer"
+            class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition">
+            Chamar no WhatsApp
+          </a>
+        `;
+      } else if (activeSub === 'finance') {
+        const pixMsg = encodeURIComponent(`Olá ${s.name.split(' ')[0]}! Segue o lembrete da mensalidade FlyPersonal (${formatBRL(s.monthlyFee)}, venc. ${s.dueDate}). Chave Pix: financeiro@flypersonal.com.br`);
+        bodySection = `
+          <div class="p-4 rounded-xl border ${isPaid ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200'} flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs text-slate-600">Mensalidade · Venc. ${escapeHtml(s.dueDate)}</div>
+              <div class="font-display font-bold text-xl text-fly-teal num">${formatBRL(s.monthlyFee)}</div>
+              <div class="text-[11px] font-semibold mt-0.5 ${isPaid ? 'text-emerald-700' : 'text-amber-700'}">
+                ${isPaid ? 'Pagamento confirmado' : 'Aguardando pagamento'}
+              </div>
+            </div>
+            ${!isPaid
+              ? `<button type="button" onclick="confirmStudentPayment('${escapeHtml(s.id)}', true)" class="px-3.5 py-2 rounded-xl bg-fly-teal text-white font-bold text-xs hover:bg-fly-tealLight transition">Confirmar Pago</button>`
+              : `<span class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">✓ Quitada</span>`
+            }
+          </div>
+          <a href="https://wa.me/${waPhone}?text=${pixMsg}" target="_blank" rel="noopener noreferrer"
+            class="w-full py-2.5 px-4 rounded-xl bg-fly-orangeSoft text-fly-orangeDark border border-fly-orange/30 font-bold text-xs flex items-center justify-center gap-2 hover:bg-fly-orange hover:text-white transition">
+            Enviar Lembrete / Chave Pix no WhatsApp
+          </a>
+        `;
+      } else if (activeSub === 'workout') {
+        bodySection = `
+          <div class="p-3.5 rounded-xl bg-fly-tealSoft/60 border border-fly-teal/15">
+            <div class="text-xs font-bold text-fly-teal">${escapeHtml(s.workoutTitle)}</div>
+            <div class="text-[11px] text-slate-600 mt-1">${escapeHtml(s.handoverNote)}</div>
+          </div>
+          <div class="space-y-2">
+            ${s.exercises.map((ex) => `
+              <div class="p-2.5 rounded-xl bg-fly-bgSoft border border-fly-border flex items-center justify-between text-xs">
+                <div>
+                  <div class="font-bold text-slate-800">${escapeHtml(ex.name)}</div>
+                  <div class="text-[11px] text-slate-500">${escapeHtml(ex.rx)}</div>
+                </div>
+                <div class="font-bold text-fly-teal num">${escapeHtml(ex.weight)} kg · ${ex.doneSets}/${ex.totalSets}</div>
+              </div>
+            `).join('')}
+          </div>
+          <button type="button" onclick="simulateThisStudent('${escapeHtml(s.id)}')"
+            class="w-full py-2.5 px-4 rounded-xl bg-fly-teal text-white font-bold text-xs hover:bg-fly-tealLight transition">
+            Abrir Visão do App deste Aluno →
+          </button>
+        `;
+      } else if (activeSub === 'agenda') {
+        bodySection = `
+          <div class="p-3.5 rounded-xl bg-fly-bgSoft border border-fly-border flex items-center justify-between">
+            <div>
+              <div class="text-xs text-slate-500">Saldo de Créditos para Reposição</div>
+              <div class="font-display font-bold text-lg text-fly-orange">${s.credits} aula(s) disponível(is)</div>
+            </div>
+            <button type="button" onclick="grantStudentCredit('${escapeHtml(s.id)}')"
+              class="px-3 py-2 rounded-xl bg-fly-orange text-white font-bold text-xs hover:bg-fly-orangeDark transition">
+              +1 Crédito
+            </button>
+          </div>
+          <div class="text-xs text-slate-600">
+            <strong>Horário Fixo:</strong> ${escapeHtml(s.fixedDays)}
+          </div>
+        `;
+      }
+
+      const subTabs = [
+        { id: 'summary', label: 'Resumo' },
+        { id: 'finance', label: 'Financeiro' },
+        { id: 'workout', label: 'Treino' },
+        { id: 'agenda', label: 'Agenda' }
+      ];
+
+      openModal(`Ficha 360º · ${s.name}`, `
+        <div class="flex items-center gap-3 pb-3 border-b border-fly-border">
+          ${getStudentAvatarHTML(s, 'w-12 h-12')}
+          <div>
+            <div class="font-display font-bold text-base text-fly-teal">${escapeHtml(s.name)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(s.plan)} · ${escapeHtml(s.fixedDays)}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 bg-fly-bgSoft p-1 rounded-xl border border-fly-border">
+          ${subTabs.map((st) => `
+            <button type="button" onclick="openStudent360('${escapeHtml(s.id)}', '${st.id}')"
+              class="py-1.5 rounded-lg text-xs font-bold transition ${activeSub === st.id ? 'bg-fly-teal text-white' : 'text-slate-600 hover:text-fly-teal'}">
+              ${st.label}
+            </button>
+          `).join('')}
+        </div>
+        <div class="space-y-3">${bodySection}</div>
+      `);
+    }
+
+    function confirmStudentPayment(studentId, reopenModal) {
+      const s = getStudent(studentId);
+      s.paymentStatus = 'paid';
+      s.receiptName = `comprovante_${s.id}_dez.pdf`;
+      saveState();
+      renderApp();
+      showToast(`Pagamento de ${s.name} confirmado no DRE!`);
+      if (reopenModal) openStudent360(studentId, 'finance');
+    }
+
+    function grantStudentCredit(studentId) {
+      const s = getStudent(studentId);
+      s.credits = Number(s.credits || 0) + 1;
+      saveState();
+      renderApp();
+      showToast(`+1 crédito de reposição adicionado para ${s.name}.`);
+      openStudent360(studentId, 'agenda');
+    }
+
+    function simulateThisStudent(studentId) {
+      closeModal();
+      appState.selectedStudentId = studentId;
+      setRole('student');
+      showToast(`Simulando o aplicativo de ${getStudent(studentId).name}.`);
+    }
+
+    /* ========================================================================
+       8. TELAS DO PERFIL ADMIN · GABRIELA
+       ======================================================================== */
+    function renderAdminView() {
+      if (appState.activeTab === 'schedule') return renderAdminSchedule();
+      if (appState.activeTab === 'studentsDir') return renderAdminStudentsDir();
+      if (appState.activeTab === 'finance') return renderAdminFinance();
+      if (appState.activeTab === 'rules') return renderAdminRules();
+      return renderAdminOverview();
+    }
+
+    function renderAdminOverview() {
+      const fin = calculateFinancialSummary();
+      const totalBooked = appState.slots.reduce((acc, sl) => acc + sl.bookedStudentIds.length, 0);
+      const totalCap = appState.slots.length * appState.rules.maxCapacityPerHour;
+      const occPct = totalCap > 0 ? Math.round((totalBooked / totalCap) * 100) : 0;
+      const churnRiskStudents = appState.students.filter((s) => s.lastCheckInDaysAgo >= 7);
+
+      const stages = ['Agendada', 'Realizada', 'Proposta Enviada', 'Matriculado'];
+
+      return `
+        <div class="space-y-5 animate-fade">
+          <!-- KPIs Executivos -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="bg-white p-4 rounded-2xl border border-fly-border shadow-2xs">
+              <div class="text-xs font-semibold text-slate-500">Receita Recebida</div>
+              <div class="font-display font-bold text-2xl text-fly-teal mt-1 num">${formatBRL(fin.paid)}</div>
+              <div class="text-[11px] text-emerald-600 font-semibold mt-1">+ ${formatBRL(fin.pending)} a receber</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-fly-border shadow-2xs">
+              <div class="text-xs font-semibold text-slate-500">Lucro Líquido Estimado</div>
+              <div class="font-display font-bold text-2xl ${fin.netProfit >= 0 ? 'text-emerald-600' : 'text-red-600'} mt-1 num">${formatBRL(fin.netProfit)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Margem atual: <strong>${fin.marginPct}%</strong></div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-fly-border shadow-2xs">
+              <div class="text-xs font-semibold text-slate-500">Ocupação da Grade Hoje</div>
+              <div class="font-display font-bold text-2xl text-fly-orange mt-1 num">${occPct}%</div>
+              <div class="text-[11px] text-slate-500 mt-1">${totalBooked} de ${totalCap} vagas preenchidas</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-fly-border shadow-2xs">
+              <div class="text-xs font-semibold text-slate-500">Alunos Ativos</div>
+              <div class="font-display font-bold text-2xl text-fly-teal mt-1 num">${appState.students.length}</div>
+              <div class="text-[11px] text-amber-600 font-semibold mt-1">${churnRiskStudents.length} alerta(s) de retenção</div>
+            </div>
+          </div>
+
+          <!-- Radar de Retenção (Churn) -->
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="font-display font-bold text-base text-fly-teal">Radar de Retenção (Prevenção de Churn)</h2>
+                <p class="text-xs text-slate-500">Alunos há mais de 7 dias sem check-in para contato proativo da equipe.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                ${churnRiskStudents.length} alerta(s)
+              </span>
+            </div>
+            ${churnRiskStudents.length === 0
+              ? `<p class="text-xs text-emerald-700 bg-emerald-50 p-3 rounded-xl border border-emerald-200">Todos os alunos estão com frequência regular esta semana!</p>`
+              : `<div class="space-y-2.5">
+                  ${churnRiskStudents.map((s) => {
+                    const waPhone = String(s.phone || '').replace(/\D/g, '');
+                    const msg = encodeURIComponent(`Oi ${s.name.split(' ')[0]}! Sentimos sua falta aqui na FlyPersonal essa semana. Vamos reagendar sua reposição?`);
+                    return `
+                      <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                          ${getStudentAvatarHTML(s, 'w-10 h-10')}
+                          <div>
+                            <div class="text-sm font-bold text-fly-teal">${escapeHtml(s.name)} <span class="text-xs font-semibold text-amber-700">· ${s.lastCheckInDaysAgo} dias sem treinar</span></div>
+                            <div class="text-xs text-slate-600">${escapeHtml(s.handoverNote)}</div>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <button type="button" onclick="openStudent360('${escapeHtml(s.id)}', 'summary')" class="px-3 py-1.5 rounded-xl bg-white border border-fly-border text-xs font-bold text-fly-teal hover:bg-fly-bgSoft">Ficha 360º</button>
+                          <a href="https://wa.me/${waPhone}?text=${msg}" target="_blank" rel="noopener noreferrer"
+                            class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                            Resgatar no WhatsApp
+                          </a>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>`
+            }
+          </div>
+
+          <!-- Funil de Aula Experimental (CRM) -->
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="font-display font-bold text-base text-fly-teal">Funil de Aula Experimental (CRM Comercial)</h2>
+                <p class="text-xs text-slate-500">Acompanhe leads desde o agendamento até a matrícula automática no studio.</p>
+              </div>
+              <button type="button" onclick="openNewLeadModal()"
+                class="px-3.5 py-2 rounded-xl bg-fly-orange hover:bg-fly-orangeDark text-white text-xs font-bold transition shadow-xs">
+                + Nova Aula Experimental
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+              ${stages.map((stageName) => {
+                const leadsInStage = appState.leads.filter((l) => l.stage === stageName);
+                return `
+                  <div class="p-3 rounded-2xl bg-fly-bgSoft border border-fly-border flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-extrabold uppercase tracking-wide text-fly-teal">${escapeHtml(stageName)}</span>
+                      <span class="px-2 py-0.5 rounded-full bg-white border border-fly-border text-[11px] font-bold text-slate-600">${leadsInStage.length}</span>
+                    </div>
+                    ${leadsInStage.length === 0
+                      ? `<div class="text-[11px] text-slate-400 py-6 text-center border border-dashed border-slate-200 rounded-xl">Nenhum lead nesta etapa</div>`
+                      : leadsInStage.map((lead) => {
+                          const sl = getSlot(lead.slotId);
+                          const prof = getTeacher(sl.teacherId);
+                          const waPhone = String(lead.phone || '').replace(/\D/g, '');
+                          let waText = `Olá ${lead.name.split(' ')[0]}! Aqui é a Gabriela da FlyPersonal. Tudo certo para sua aula experimental às ${sl.time} com ${prof.name}? Endereço: Rua 401, nº 137 Sala 04.`;
+                          if (lead.stage === 'Realizada') {
+                            waText = `Oi ${lead.name.split(' ')[0]}! O ${prof.name} elogiou muito seu treino experimental hoje na FlyPersonal! Vou te mandar nossas opções de planos para mantermos seu horário.`;
+                          } else if (lead.stage === 'Proposta Enviada') {
+                            waText = `Oi ${lead.name.split(' ')[0]}! Conseguiu dar uma olhada no plano da FlyPersonal? Ainda tenho a vaga das ${sl.time} reservada para você!`;
+                          }
+                          const waHref = `https://wa.me/${waPhone}?text=${encodeURIComponent(waText)}`;
+                          const nextStageIdx = stages.indexOf(lead.stage) + 1;
+                          const nextStage = stages[nextStageIdx] || null;
+
+                          return `
+                            <div class="p-3 rounded-xl bg-white border border-fly-border shadow-2xs space-y-2">
+                              <div>
+                                <div class="text-xs font-bold text-fly-teal">${escapeHtml(lead.name)}</div>
+                                <div class="text-[11px] text-fly-orangeDark font-semibold">${escapeHtml(lead.goal)}</div>
+                                <div class="text-[10px] text-slate-500 mt-0.5">Horário: ${escapeHtml(sl.time)} · ${escapeHtml(prof.name)}</div>
+                              </div>
+                              <p class="text-[11px] text-slate-600 leading-snug">${escapeHtml(lead.notes)}</p>
+                              <div class="flex flex-wrap gap-1.5 pt-1">
+                                <a href="${waHref}" target="_blank" rel="noopener noreferrer"
+                                  class="flex-1 text-center py-1.5 px-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white text-[11px] font-bold transition">
+                                  WhatsApp
+                                </a>
+                                ${nextStage === 'Matriculado'
+                                  ? `<button type="button" onclick="convertLeadToStudent('${escapeHtml(lead.id)}')" class="flex-1 py-1.5 px-2 rounded-lg bg-fly-teal text-white text-[11px] font-bold hover:bg-fly-tealLight transition">Matricular ✓</button>`
+                                  : nextStage
+                                    ? `<button type="button" onclick="advanceLeadStage('${escapeHtml(lead.id)}')" class="flex-1 py-1.5 px-2 rounded-lg bg-fly-orangeSoft text-fly-orangeDark border border-fly-orange/30 text-[11px] font-bold hover:bg-fly-orange hover:text-white transition">Avançar →</button>`
+                                    : `<span class="flex-1 text-center py-1.5 px-2 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Aluno Ativo</span>`
+                                }
+                              </div>
+                            </div>
+                          `;
+                        }).join('')
+                    }
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openNewLeadModal() {
+      openModal('Agendar Aula Experimental', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nome do Interessado</label>
+            <input id="leadNameInput" type="text" placeholder="Ex: Fernanda Torres" class="w-full px-3 py-2 rounded-xl border border-fly-border text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">WhatsApp (com DDD)</label>
+            <input id="leadPhoneInput" type="text" placeholder="5547999998888" class="w-full px-3 py-2 rounded-xl border border-fly-border text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Objetivo Principal</label>
+            <input id="leadGoalInput" type="text" placeholder="Ex: Hipertrofia e saúde" class="w-full px-3 py-2 rounded-xl border border-fly-border text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Horário / Turno da Aula Experimental</label>
+            <select id="leadSlotSelect" class="w-full px-3 py-2 rounded-xl border border-fly-border text-xs">
+              ${appState.slots.map((sl) => {
+                const prof = getTeacher(sl.teacherId);
+                return `<option value="${escapeHtml(sl.id)}">${escapeHtml(sl.time)} — ${escapeHtml(prof.name)}</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <button type="button" onclick="saveNewLead()" class="w-full py-2.5 rounded-xl bg-fly-orange text-white font-bold text-xs hover:bg-fly-orangeDark transition">
+            Salvar Agendamento
+          </button>
+        </div>
+      `);
+    }
+
+    function saveNewLead() {
+      const name = document.getElementById('leadNameInput').value.trim();
+      const phone = document.getElementById('leadPhoneInput').value.trim() || '5547999000000';
+      const goal = document.getElementById('leadGoalInput').value.trim() || 'Condicionamento Geral';
+      const slotId = document.getElementById('leadSlotSelect').value;
+      if (!name) {
+        showToast('Informe o nome do interessado.');
+        return;
+      }
+      appState.leads.unshift({
+        id: 'lead-' + Date.now(),
+        name,
+        phone,
+        goal,
+        slotId,
+        stage: 'Agendada',
+        notes: 'Agendado pelo painel comercial.'
+      });
+      saveState();
+      closeModal();
+      renderApp();
+      showToast(`Aula experimental de ${name} agendada!`);
+    }
+
+    function advanceLeadStage(leadId) {
+      const stages = ['Agendada', 'Realizada', 'Proposta Enviada', 'Matriculado'];
+      const lead = appState.leads.find((l) => l.id === leadId);
+      if (!lead) return;
+      const idx = stages.indexOf(lead.stage);
+      if (idx >= 0 && idx < stages.length - 1) {
+        lead.stage = stages[idx + 1];
+        saveState();
+        renderApp();
+        showToast(`${lead.name} avançou para "${lead.stage}".`);
+      }
+    }
+
+    function convertLeadToStudent(leadId) {
+      const lead = appState.leads.find((l) => l.id === leadId);
+      if (!lead) return;
+      lead.stage = 'Matriculado';
+      const sl = getSlot(lead.slotId);
+      const newStuId = 'stu-' + Date.now();
+      appState.students.unshift({
+        id: newStuId,
+        name: lead.name,
+        phone: lead.phone,
+        plan: '3x Semana · Trimestral',
+        monthlyFee: 690,
+        paymentStatus: 'paid',
+        dueDate: '2026-12-10',
+        receiptName: `matricula_${newStuId}.pdf`,
+        fixedDays: `Seg / Qua / Sex · ${sl.time}`,
+        fixedSlotId: sl.id,
+        credits: 0,
+        streakWeeks: 1,
+        lastCheckInDaysAgo: 0,
+        clinicalAlert: `Objetivo inicial: ${lead.goal}.`,
+        handoverNote: 'Aluno recém-matriculado após aula experimental.',
+        workoutTitle: 'Treino A — Adaptação & Base',
+        exercises: [
+          { id: 'ex-n1', name: 'Agachamento Livre Controlado', rx: '3x 12 reps · Desc 60s', weight: '10', reps: '12', doneSets: 0, totalSets: 3, pain: '' },
+          { id: 'ex-n2', name: 'Remada Baixa na Polia', rx: '3x 12 reps · Desc 60s', weight: '25', reps: '12', doneSets: 0, totalSets: 3, pain: '' }
+        ],
+        history: []
+      });
+      if (sl.bookedStudentIds.length < appState.rules.maxCapacityPerHour) {
+        sl.bookedStudentIds.push(newStuId);
+      }
+      saveState();
+      renderApp();
+      showToast(`${lead.name} matriculado(a) e adicionado(a) ao DRE e à Agenda!`);
+    }
+
+    function renderAdminSchedule() {
+      const maxCap = appState.rules.maxCapacityPerHour;
+      return `
+        <div class="space-y-4 animate-fade">
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display font-bold text-lg text-fly-teal">Grade de Horários &amp; Professores por Turno</h2>
+              <p class="text-xs text-slate-500">Sessões de 1h · Capacidade máxima atual: <strong>${maxCap} alunos/hora</strong> · Check-in e encaixe rápido.</p>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl bg-fly-tealSoft text-fly-teal text-xs font-bold">Hoje · Quinta-feira</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${appState.slots.map((sl) => {
+              const prof = getTeacher(sl.teacherId);
+              const trials = getTrialLeadsForSlot(sl.id);
+              const occupied = sl.bookedStudentIds.length + trials.length;
+              const freeSpots = Math.max(0, maxCap - occupied);
+              const isFull = freeSpots === 0;
+
+              return `
+                <div class="bg-white p-4 rounded-2xl border ${isFull ? 'border-amber-300' : 'border-fly-border'} shadow-2xs flex flex-col justify-between gap-3">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-fly-border">
+                      <div class="flex items-center gap-2.5">
+                        <span class="px-3 py-1.5 rounded-xl bg-fly-teal text-white font-display font-bold text-sm num">${escapeHtml(sl.time)}</span>
+                        ${getTeacherAvatarSVG(prof.id, 'w-9 h-9')}
+                        <div>
+                          <div class="text-xs font-bold text-fly-teal">${escapeHtml(prof.name)}</div>
+                          <div class="text-[11px] text-slate-500">${escapeHtml(prof.specialty)}</div>
+                        </div>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isFull ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                        ${isFull ? 'Sala Lotada' : `${freeSpots} vaga(s) livre(s)`}
+                      </span>
+                    </div>
+
+                    <div class="mt-3 space-y-2">
+                      ${sl.bookedStudentIds.map((stuId) => {
+                        const st = getStudent(stuId);
+                        const checked = sl.checkedInIds.includes(stuId);
+                        return `
+                          <div class="p-2.5 rounded-xl bg-fly-bgSoft border border-fly-border flex items-center justify-between gap-2">
+                            <button type="button" onclick="openStudent360('${escapeHtml(st.id)}', 'summary')" class="flex items-center gap-2 text-left min-w-0">
+                              ${getStudentAvatarHTML(st, 'w-7 h-7')}
+                              <span class="text-xs font-bold text-slate-800 hover:text-fly-orange truncate">${escapeHtml(st.name)}</span>
+                            </button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                              <button type="button" onclick="toggleSlotCheckIn('${escapeHtml(sl.id)}', '${escapeHtml(st.id)}')"
+                                class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${checked ? 'bg-emerald-600 text-white' : 'bg-white border border-fly-border text-slate-600 hover:border-fly-teal'}">
+                                ${checked ? '✓ Presente' : 'Check-in'}
+                              </button>
+                              <button type="button" onclick="adminRemoveFromSlot('${escapeHtml(sl.id)}', '${escapeHtml(st.id)}')"
+                                title="Remover do horário" class="px-2 py-1 rounded-lg text-[11px] text-slate-400 hover:text-red-600">✕</button>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+
+                      ${trials.map((tr) => `
+                        <div class="p-2.5 rounded-xl bg-fly-orangeSoft border border-fly-orange/30 flex items-center justify-between gap-2">
+                          <div class="text-xs font-bold text-fly-orangeDark">★ Aula Experimental: ${escapeHtml(tr.name)}</div>
+                          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-fly-orangeDark">Lead</span>
+                        </div>
+                      `).join('')}
+
+                      ${occupied === 0 ? `<div class="text-xs text-slate-400 py-3 text-center">Nenhum aluno agendado neste horário.</div>` : ''}
+                    </div>
+                  </div>
+
+                  <div class="pt-2 border-t border-fly-border flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-slate-500">Ocupação: <strong>${occupied}/${maxCap}</strong></span>
+                    ${!isFull
+                      ? `<button type="button" onclick="openManualSlotAddModal('${escapeHtml(sl.id)}')" class="px-3 py-1.5 rounded-xl bg-fly-tealSoft text-fly-teal hover:bg-fly-teal hover:text-white text-xs font-bold transition">+ Encaixar Aluno</button>`
+                      : `<span class="text-[11px] text-amber-700 font-semibold">Lista de espera: ${sl.waitlistIds.length}</span>`
+                    }
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleSlotCheckIn(slotId, studentId) {
+      const sl = getSlot(slotId);
+      const st = getStudent(studentId);
+      const idx = sl.checkedInIds.indexOf(studentId);
+      if (idx >= 0) {
+        sl.checkedInIds.splice(idx, 1);
+        showToast(`Check-in de ${st.name} desmarcado.`);
+      } else {
+        sl.checkedInIds.push(studentId);
+        st.lastCheckInDaysAgo = 0;
+        showToast(`Presença confirmada: ${st.name} (${sl.time})!`);
+      }
+      saveState();
+      renderApp();
+    }
+
+    function adminRemoveFromSlot(slotId, studentId) {
+      const sl = getSlot(slotId);
+      const st = getStudent(studentId);
+      sl.bookedStudentIds = sl.bookedStudentIds.filter((id) => id !== studentId);
+      sl.checkedInIds = sl.checkedInIds.filter((id) => id !== studentId);
+      saveState();
+      renderApp();
+      showToast(`${st.name} removido(a) do horário das ${sl.time}.`);
+    }
+
+    function openManualSlotAddModal(slotId) {
+      const sl = getSlot(slotId);
+      const candidates = appState.students.filter((s) => !sl.bookedStudentIds.includes(s.id));
+      if (!candidates.length) {
+        showToast('Todos os alunos já estão neste horário.');
+        return;
+      }
+      openModal(`Encaixar Aluno · ${sl.time}`, `
+        <p class="text-xs text-slate-600">Selecione o aluno para encaixe manual no turno de <strong>${escapeHtml(getTeacher(sl.teacherId).name)}</strong>:</p>
+        <div class="space-y-2">
+          ${candidates.map((c) => `
+            <button type="button" onclick="confirmManualSlotAdd('${escapeHtml(sl.id)}', '${escapeHtml(c.id)}')"
+              class="w-full p-3 rounded-xl bg-fly-bgSoft hover:bg-fly-tealSoft border border-fly-border flex items-center justify-between text-left transition">
+              <div class="flex items-center gap-2.5">
+                ${getStudentAvatarHTML(c, 'w-8 h-8')}
+                <div>
+                  <div class="text-xs font-bold text-fly-teal">${escapeHtml(c.name)}</div>
+                  <div class="text-[11px] text-slate-500">Créditos: ${c.credits} · ${escapeHtml(c.fixedDays)}</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-fly-orange">+ Encaixar</span>
+            </button>
+          `).join('')}
+        </div>
+      `);
+    }
+
+    function confirmManualSlotAdd(slotId, studentId) {
+      const sl = getSlot(slotId);
+      const st = getStudent(studentId);
+      if (sl.bookedStudentIds.length >= appState.rules.maxCapacityPerHour) {
+        showToast('Horário já atingiu a capacidade máxima.');
+        return;
+      }
+      sl.bookedStudentIds.push(studentId);
+      saveState();
+      closeModal();
+      renderApp();
+      showToast(`${st.name} encaixado(a) às ${sl.time}!`);
+    }
+
+    function renderAdminStudentsDir() {
+      const filter = appState.studentDirectoryFilter || 'all';
+      const filtered = appState.students.filter((s) => {
+        if (filter === 'paid') return s.paymentStatus === 'paid';
+        if (filter === 'pending') return s.paymentStatus !== 'paid';
+        if (filter === 'churn') return s.lastCheckInDaysAgo >= 7;
+        return true;
+      });
+
+      const filters = [
+        { id: 'all', label: `Todos (${appState.students.length})` },
+        { id: 'paid', label: `Em Dia (${appState.students.filter((s) => s.paymentStatus === 'paid').length})` },
+        { id: 'pending', label: `Pendente (${appState.students.filter((s) => s.paymentStatus !== 'paid').length})` },
+        { id: 'churn', label: `Risco Churn (${appState.students.filter((s) => s.lastCheckInDaysAgo >= 7).length})` }
+      ];
+
+      return `
+        <div class="space-y-4 animate-fade">
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display font-bold text-lg text-fly-teal">Diretório de Alunos (Ficha 360º)</h2>
+              <p class="text-xs text-slate-500">Clique em qualquer aluno para consultar pagamento, treino, restrição clínica ou simular o app dele.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${filters.map((f) => `
+                <button type="button" onclick="setStudentDirFilter('${f.id}')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                    filter === f.id ? 'bg-fly-teal text-white border-fly-teal' : 'bg-fly-bgSoft text-slate-600 border-fly-border hover:border-fly-teal/40'
+                  }">
+                  ${f.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${filtered.map((s) => {
+              const isPaid = s.paymentStatus === 'paid';
+              return `
+                <div class="bg-white p-4 rounded-2xl border border-fly-border shadow-2xs flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    ${getStudentAvatarHTML(s, 'w-11 h-11')}
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold text-fly-teal truncate">${escapeHtml(s.name)}</div>
+                      <div class="text-xs text-slate-500 truncate">${escapeHtml(s.plan)} · ${escapeHtml(s.fixedDays)}</div>
+                      <div class="flex items-center gap-1.5 mt-1">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPaid ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                          ${isPaid ? 'Mensalidade Paga' : 'Mensalidade Pendente'}
+                        </span>
+                        <span class="text-[10px] text-slate-400">· ${s.credits} crédito(s)</span>
+                      </div>
+                    </div>
+                  </div>
+                  <button type="button" onclick="openStudent360('${escapeHtml(s.id)}', 'summary')"
+                    class="px-3 py-2 rounded-xl bg-fly-orangeSoft text-fly-orangeDark hover:bg-fly-orange hover:text-white text-xs font-bold shrink-0 transition">
+                    Abrir 360º
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function setStudentDirFilter(f) {
+      appState.studentDirectoryFilter = f;
+      renderApp();
+    }
+
+    function renderAdminFinance() {
+      const fin = calculateFinancialSummary();
+      return `
+        <div class="space-y-5 animate-fade">
+          <!-- DRE Resumido -->
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="font-display font-bold text-lg text-fly-teal">DRE Mensal — Receitas &amp; Despesas do Studio</h2>
+                <p class="text-xs text-slate-500">Cálculo automático de mensalidades, folha dos professores por hora, limpeza e custos fixos.</p>
+              </div>
+              <span class="px-3 py-1.5 rounded-xl bg-fly-teal text-white text-xs font-bold num">Competência: Dez/2026</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+                <div class="text-xs font-bold text-emerald-800">Receita Realizada (Pago)</div>
+                <div class="font-display font-bold text-2xl text-emerald-700 mt-1 num">${formatBRL(fin.paid)}</div>
+                <div class="text-[11px] text-emerald-700 mt-1">A receber: <strong>${formatBRL(fin.pending)}</strong></div>
+              </div>
+              <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-200">
+                <div class="text-xs font-bold text-rose-800">Despesas Operacionais</div>
+                <div class="font-display font-bold text-2xl text-rose-700 mt-1 num">${formatBRL(fin.totalExpenses)}</div>
+                <div class="text-[11px] text-rose-700 mt-1">Professores + Limpeza + Fixos</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-fly-tealSoft border border-fly-teal/20">
+                <div class="text-xs font-bold text-fly-teal">Resultado Líquido em Caixa</div>
+                <div class="font-display font-bold text-2xl ${fin.netProfit >= 0 ? 'text-fly-teal' : 'text-red-600'} mt-1 num">${formatBRL(fin.netProfit)}</div>
+                <div class="text-[11px] text-slate-600 mt-1">Margem líquida: <strong>${fin.marginPct}%</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mensalidades dos Alunos -->
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs">
+            <h3 class="font-display font-bold text-base text-fly-teal mb-3">Recebimentos dos Alunos</h3>
+            <div class="space-y-2.5">
+              ${appState.students.map((s) => {
+                const isPaid = s.paymentStatus === 'paid';
+                return `
+                  <div class="p-3.5 rounded-xl bg-fly-bgSoft border border-fly-border flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                      ${getStudentAvatarHTML(s, 'w-9 h-9')}
+                      <div>
+                        <div class="text-xs font-bold text-fly-teal">${escapeHtml(s.name)} · <span class="num">${formatBRL(s.monthlyFee)}</span></div>
+                        <div class="text-[11px] text-slate-500">${escapeHtml(s.plan)} · Venc. ${escapeHtml(s.dueDate)}</div>
+                        ${s.receiptName ? `<div class="text-[11px] text-emerald-700 font-semibold mt-0.5">Comprovante: ${escapeHtml(s.receiptName)}</div>` : ''}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+                        ${isPaid ? 'Pago' : 'Pendente'}
+                      </span>
+                      ${!isPaid
+                        ? `<button type="button" onclick="confirmStudentPayment('${escapeHtml(s.id)}', false)" class="px-3 py-1.5 rounded-xl bg-fly-teal text-white text-xs font-bold hover:bg-fly-tealLight transition">Marcar Pago</button>`
+                        : ''
+                      }
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Folha de Professores, Limpeza e Fixos -->
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs">
+            <h3 class="font-display font-bold text-base text-fly-teal mb-3">Folha da Equipe, Limpeza &amp; Custos Fixos</h3>
+            <div class="space-y-2.5">
+              ${appState.teachers.map((t) => {
+                const monthlyPay = Number(t.hourlyRate) * Number(t.weeklyHours) * 4.33;
+                return `
+                  <div class="p-3.5 rounded-xl bg-fly-bgSoft border border-fly-border flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                      ${getTeacherAvatarSVG(t.id, 'w-9 h-9')}
+                      <div>
+                        <div class="text-xs font-bold text-fly-teal">${escapeHtml(t.name)}</div>
+                        <div class="text-[11px] text-slate-500">${escapeHtml(t.shift)} · ${t.weeklyHours}h/sem × ${formatBRL(t.hourlyRate)}/h</div>
+                      </div>
+                    </div>
+                    <div class="font-display font-bold text-sm text-rose-700 num">${formatBRL(monthlyPay)}/mês</div>
+                  </div>
+                `;
+              }).join('')}
+
+              <div class="p-3.5 rounded-xl bg-fly-bgSoft border border-fly-border flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold text-fly-teal">Limpeza &amp; Higienização do Studio</div>
+                  <div class="text-[11px] text-slate-500">${escapeHtml(appState.rules.cleaningPerson)}</div>
+                </div>
+                <div class="font-display font-bold text-sm text-rose-700 num">${formatBRL(appState.rules.cleaningMonthly)}/mês</div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-fly-bgSoft border border-fly-border flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold text-fly-teal">Custos Fixos (Aluguel, Energia, Água, Sistema)</div>
+                  <div class="text-[11px] text-slate-500">Sala 04 · Balneário Camboriú</div>
+                </div>
+                <div class="font-display font-bold text-sm text-rose-700 num">${formatBRL(appState.rules.fixedCostsMonthly)}/mês</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminRules() {
+      const r = appState.rules;
+      return `
+        <div class="space-y-5 animate-fade">
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs space-y-4">
+            <div>
+              <h2 class="font-display font-bold text-lg text-fly-teal">Regras Operacionais de Agendamento &amp; Reposição</h2>
+              <p class="text-xs text-slate-500">Configure a capacidade por hora e a antecedência mínima exigida no app do aluno.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Capacidade Máx. / Hora</label>
+                <input id="ruleMaxCap" type="number" min="1" max="12" value="${r.maxCapacityPerHour}" class="w-full px-3 py-2 rounded-xl border border-fly-border text-sm font-bold num" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Antecedência Desmarcar (h)</label>
+                <input id="ruleCancelHours" type="number" min="1" max="48" value="${r.cancelNoticeHours}" class="w-full px-3 py-2 rounded-xl border border-fly-border text-sm font-bold num" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Antecedência Agendar (h)</label>
+                <input id="ruleReschedHours" type="number" min="0" max="24" value="${r.rescheduleNoticeHours}" class="w-full px-3 py-2 rounded-xl border border-fly-border text-sm font-bold num" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Validade Crédito (dias)</label>
+                <input id="ruleCreditDays" type="number" min="7" max="90" value="${r.creditValidityDays}" class="w-full px-3 py-2 rounded-xl border border-fly-border text-sm font-bold num" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Valor Mensal Limpeza (R$)</label>
+                <input id="ruleCleaningVal" type="number" step="50" value="${r.cleaningMonthly}" class="w-full px-3 py-2 rounded-xl border border-fly-border text-sm font-bold num" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Custos Fixos Mensais (R$)</label>
+                <input id="ruleFixedVal" type="number" step="100" value="${r.fixedCostsMonthly}" class="w-full px-3 py-2 rounded-xl border border-fly-border text-sm font-bold num" />
+              </div>
+            </div>
+
+            <button type="button" onclick="saveStudioRules()" class="px-5 py-2.5 rounded-xl bg-fly-teal text-white font-bold text-xs hover:bg-fly-tealLight transition">
+              Salvar Regras do Studio
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveStudioRules() {
+      appState.rules.maxCapacityPerHour = Math.max(1, Number(document.getElementById('ruleMaxCap').value || 4));
+      appState.rules.cancelNoticeHours = Math.max(1, Number(document.getElementById('ruleCancelHours').value || 4));
+      appState.rules.rescheduleNoticeHours = Math.max(0, Number(document.getElementById('ruleReschedHours').value || 2));
+      appState.rules.creditValidityDays = Math.max(7, Number(document.getElementById('ruleCreditDays').value || 30));
+      appState.rules.cleaningMonthly = Math.max(0, Number(document.getElementById('ruleCleaningVal').value || 1850));
+      appState.rules.fixedCostsMonthly = Math.max(0, Number(document.getElementById('ruleFixedVal').value || 4200));
+      saveState();
+      renderApp();
+      showToast('Regras operacionais atualizadas em todo o aplicativo!');
+    }
+
+    /* ========================================================================
+       9. TELAS DO PERFIL PROFESSOR (SALA AO VIVO + PASSAGEM DE BASTÃO)
+       ======================================================================== */
+    function renderTeacherView() {
+      const prof = getTeacher(appState.selectedTeacherId);
+      const mySlots = appState.slots.filter((s) => s.teacherId === prof.id);
+
+      if (appState.activeTab === 'teacherAgenda') {
+        return `
+          <div class="space-y-4 animate-fade">
+            <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs flex items-center gap-3.5">
+              ${getTeacherAvatarSVG(prof.id, 'w-14 h-14')}
+              <div>
+                <h2 class="font-display font-bold text-lg text-fly-teal">${escapeHtml(prof.name)}</h2>
+                <div class="text-xs text-slate-500">${escapeHtml(prof.cref)} · ${escapeHtml(prof.shift)}</div>
+                <div class="text-xs text-fly-orangeDark font-semibold mt-0.5">${escapeHtml(prof.specialty)}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${mySlots.map((sl) => {
+                const trials = getTrialLeadsForSlot(sl.id);
+                return `
+                  <div class="bg-white p-4 rounded-2xl border border-fly-border shadow-2xs space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span class="px-3 py-1 rounded-xl bg-fly-teal text-white font-display font-bold text-sm num">${escapeHtml(sl.time)} – ${escapeHtml(sl.endTime)}</span>
+                      <span class="text-xs font-bold text-slate-500">${sl.bookedStudentIds.length}/${appState.rules.maxCapacityPerHour} alunos</span>
+                    </div>
+                    <div class="space-y-2">
+                      ${sl.bookedStudentIds.map((id) => {
+                        const st = getStudent(id);
+                        return `
+                          <div class="p-2.5 rounded-xl bg-fly-bgSoft border border-fly-border flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-800">${escapeHtml(st.name)}</span>
+                            <button type="button" onclick="openRoomForSlotAndStudent('${escapeHtml(sl.id)}', '${escapeHtml(st.id)}')"
+                              class="px-2.5 py-1 rounded-lg bg-fly-orange text-white text-[11px] font-bold">
+                              Abrir Treino
+                            </button>
+                          </div>
+                        `;
+                      }).join('')}
+                      ${trials.map((tr) => `
+                        <div class="p-2.5 rounded-xl bg-fly-orangeSoft border border-fly-orange/30 text-xs font-bold text-fly-orangeDark">
+                          ★ Aula Experimental: ${escapeHtml(tr.name)} (${escapeHtml(tr.goal)})
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // Aba Sala Ao Vivo
+      const activeSlot = mySlots.find((s) => s.id === appState.selectedSlotId) || mySlots[0] || appState.slots[0];
+      const roomStudents = activeSlot.bookedStudentIds.map((id) => getStudent(id));
+      const activeStudent = roomStudents.find((s) => s.id === appState.selectedRoomStudentId) || roomStudents[0];
+
+      return `
+        <div class="space-y-4 animate-fade">
+          <!-- Cabeçalho do Turno + Seletor de Horário -->
+          <div class="bg-white p-4 rounded-2xl border border-fly-border shadow-2xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              ${getTeacherAvatarSVG(prof.id, 'w-12 h-12')}
+              <div>
+                <div class="text-xs font-bold text-fly-orange uppercase tracking-wider">Sala Ao Vivo · Sincronizada</div>
+                <h2 class="font-display font-bold text-base text-fly-teal">${escapeHtml(prof.name)}</h2>
+                <div class="text-[11px] text-slate-500">${escapeHtml(prof.shift)}</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${mySlots.map((sl) => `
+                <button type="button" onclick="selectTeacherRoomSlot('${escapeHtml(sl.id)}')"
+                  class="px-3 py-2 rounded-xl text-xs font-bold border transition num ${
+                    sl.id === activeSlot.id ? 'bg-fly-teal text-white border-fly-teal' : 'bg-fly-bgSoft text-slate-600 border-fly-border hover:border-fly-teal'
+                  }">
+                  ${escapeHtml(sl.time)} (${sl.bookedStudentIds.length})
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          ${!activeStudent
+            ? `<div class="bg-white p-8 rounded-2xl border border-fly-border text-center text-sm text-slate-500">Nenhum aluno agendado neste horário.</div>`
+            : `
+              <!-- Troca Rápida entre os Alunos na Sala -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                ${roomStudents.map((st) => {
+                  const isSel = st.id === activeStudent.id;
+                  return `
+                    <button type="button" onclick="selectRoomStudent('${escapeHtml(st.id)}')"
+                      class="p-3 rounded-2xl border text-left transition flex items-center gap-2.5 ${
+                        isSel ? 'bg-fly-teal text-white border-fly-teal shadow-sm' : 'bg-white text-slate-800 border-fly-border hover:border-fly-orange'
+                      }">
+                      ${getStudentAvatarHTML(st, 'w-9 h-9')}
+                      <div class="min-w-0">
+                        <div class="text-xs font-bold truncate">${escapeHtml(st.name)}</div>
+                        <div class="text-[10px] ${isSel ? 'text-fly-gold' : 'text-slate-500'} truncate">${escapeHtml(st.workoutTitle)}</div>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Passagem de Bastão (Handover) -->
+              <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800">Passagem de Bastão (Handover da Sala)</span>
+                  <span class="text-[11px] font-bold text-amber-700">${escapeHtml(activeStudent.name)}</span>
+                </div>
+                <p class="text-xs text-amber-950"><strong>Alerta Clínico:</strong> ${escapeHtml(activeStudent.clinicalAlert)}</p>
+                <p class="text-xs text-amber-900"><strong>Último Registro:</strong> ${escapeHtml(activeStudent.handoverNote)}</p>
+              </div>
+
+              <!-- Ficha de Treino Ao Vivo (Professor registra e sincroniza com Aluno) -->
+              <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="font-display font-bold text-base text-fly-teal">${escapeHtml(activeStudent.workoutTitle)}</h3>
+                    <p class="text-xs text-slate-500">Alterações feitas aqui aparecem instantaneamente na tela do aluno.</p>
+                  </div>
+                  <button type="button" onclick="openRestTimerModal(60)"
+                    class="px-3.5 py-2 rounded-xl bg-fly-orangeSoft text-fly-orangeDark border border-fly-orange/30 text-xs font-bold hover:bg-fly-orange hover:text-white transition">
+                    ⏱ Timer 60s
+                  </button>
+                </div>
+
+                <div class="space-y-3">
+                  ${activeStudent.exercises.map((ex) => `
+                    <div class="p-3.5 rounded-2xl bg-fly-bgSoft border ${ex.doneSets >= ex.totalSets ? 'border-emerald-300 bg-emerald-50/40' : 'border-fly-border'} flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div class="text-sm font-bold text-fly-teal">${escapeHtml(ex.name)}</div>
+                        <div class="text-xs text-slate-500">${escapeHtml(ex.rx)}</div>
+                        ${ex.pain ? `<div class="text-xs font-bold text-red-600 mt-1">⚠ Dor reportada: ${escapeHtml(ex.pain)}</div>` : ''}
+                      </div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <label class="flex items-center gap-1 bg-white px-2.5 py-1.5 rounded-xl border border-fly-border text-xs">
+                          <span class="text-slate-400 font-semibold">Carga</span>
+                          <input type="number" value="${escapeHtml(ex.weight)}"
+                            onchange="updateExerciseField('${escapeHtml(activeStudent.id)}', '${escapeHtml(ex.id)}', 'weight', this.value)"
+                            class="w-12 text-right font-bold text-fly-teal focus:outline-none num" />
+                          <span class="text-slate-500">kg</span>
+                        </label>
+                        <button type="button" onclick="incrementExerciseSet('${escapeHtml(activeStudent.id)}', '${escapeHtml(ex.id)}')"
+                          class="px-3 py-1.5 rounded-xl font-bold text-xs transition num ${
+                            ex.doneSets >= ex.totalSets ? 'bg-emerald-600 text-white' : 'bg-fly-teal text-white hover:bg-fly-tealLight'
+                          }">
+                          Séries: ${ex.doneSets}/${ex.totalSets} ${ex.doneSets >= ex.totalSets ? '✓' : '+1'}
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `
+          }
+        </div>
+      `;
+    }
+
+    function selectTeacherRoomSlot(slotId) {
+      appState.selectedSlotId = slotId;
+      const sl = getSlot(slotId);
+      if (sl.bookedStudentIds[0]) {
+        appState.selectedRoomStudentId = sl.bookedStudentIds[0];
+      }
+      renderApp();
+    }
+
+    function selectRoomStudent(studentId) {
+      appState.selectedRoomStudentId = studentId;
+      renderApp();
+    }
+
+    function openRoomForSlotAndStudent(slotId, studentId) {
+      appState.selectedSlotId = slotId;
+      appState.selectedRoomStudentId = studentId;
+      appState.activeTab = 'liveRoom';
+      renderApp();
+    }
+
+    function updateExerciseField(studentId, exId, field, value) {
+      const st = getStudent(studentId);
+      const ex = st.exercises.find((e) => e.id === exId);
+      if (ex) {
+        ex[field] = value;
+        saveState();
+        showToast(`Carga atualizada: ${ex.name} (${value} kg)`);
+      }
+    }
+
+    function incrementExerciseSet(studentId, exId) {
+      const st = getStudent(studentId);
+      const ex = st.exercises.find((e) => e.id === exId);
+      if (!ex) return;
+      ex.doneSets = ex.doneSets >= ex.totalSets ? 0 : ex.doneSets + 1;
+      saveState();
+      renderApp();
+      if (ex.doneSets === ex.totalSets) {
+        playBeep();
+        showToast(`${ex.name} concluído!`);
+      }
+    }
+
+    /* ========================================================================
+       10. TELAS DO PERFIL ALUNO (TREINO, AGENDA/REPOSIÇÃO, FOTO PRIVADA E CARD 9:16)
+       ======================================================================== */
+    function renderStudentView() {
+      const st = getStudent(appState.selectedStudentId);
+      if (appState.activeTab === 'myBooking') return renderStudentBooking(st);
+      if (appState.activeTab === 'myProgress') return renderStudentProgress(st);
+      return renderStudentWorkout(st);
+    }
+
+    function renderStudentWorkout(st) {
+      const mySlot = getSlot(st.fixedSlotId);
+      const prof = getTeacher(mySlot.teacherId);
+
+      return `
+        <div class="space-y-4 animate-fade">
+          <!-- Cabeçalho do Aluno + Professor do Turno -->
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              ${getStudentAvatarHTML(st, 'w-12 h-12')}
+              <div>
+                <div class="text-xs font-bold text-fly-orange">Olá, ${escapeHtml(st.name.split(' ')[0])}!</div>
+                <h2 class="font-display font-bold text-lg text-fly-teal">${escapeHtml(st.workoutTitle)}</h2>
+                <div class="text-xs text-slate-500">Horário fixo: ${escapeHtml(st.fixedDays)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 bg-fly-bgSoft px-3.5 py-2 rounded-2xl border border-fly-border">
+              ${getTeacherAvatarSVG(prof.id, 'w-9 h-9')}
+              <div>
+                <div class="text-[10px] uppercase font-bold text-slate-400">Professor no Turno</div>
+                <div class="text-xs font-bold text-fly-teal">${escapeHtml(prof.name)}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lista de Exercícios Sincronizada -->
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500">Toque nas séries para registrar ou use o cronômetro de descanso:</span>
+              <button type="button" onclick="openRestTimerModal(60)"
+                class="px-3 py-1.5 rounded-xl bg-fly-tealSoft text-fly-teal text-xs font-bold hover:bg-fly-teal hover:text-white transition">
+                ⏱ Descanso 60s
+              </button>
+            </div>
+
+            ${st.exercises.map((ex) => `
+              <div class="p-4 rounded-2xl bg-fly-bgSoft border ${ex.doneSets >= ex.totalSets ? 'border-emerald-300 bg-emerald-50/40' : 'border-fly-border'} flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-bold text-fly-teal">${escapeHtml(ex.name)}</div>
+                  <div class="text-xs text-slate-500">${escapeHtml(ex.rx)}</div>
+                  ${ex.pain ? `<div class="text-xs font-bold text-red-600 mt-1">⚠ Alerta enviado ao professor: ${escapeHtml(ex.pain)}</div>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="flex items-center gap-1 bg-white px-2.5 py-1.5 rounded-xl border border-fly-border text-xs">
+                    <input type="number" value="${escapeHtml(ex.weight)}"
+                      onchange="updateExerciseField('${escapeHtml(st.id)}', '${escapeHtml(ex.id)}', 'weight', this.value)"
+                      class="w-12 text-right font-bold text-fly-teal focus:outline-none num" />
+                    <span class="text-slate-500">kg</span>
+                  </label>
+                  <button type="button" onclick="openStudentPainModal('${escapeHtml(st.id)}', '${escapeHtml(ex.id)}')"
+                    class="px-2.5 py-1.5 rounded-xl bg-white border border-fly-border text-xs font-bold text-slate-500 hover:text-red-600 hover:border-red-300 transition">
+                    Dor
+                  </button>
+                  <button type="button" onclick="incrementExerciseSet('${escapeHtml(st.id)}', '${escapeHtml(ex.id)}')"
+                    class="px-3.5 py-1.5 rounded-xl font-bold text-xs transition num ${
+                      ex.doneSets >= ex.totalSets ? 'bg-emerald-600 text-white' : 'bg-fly-orange text-white hover:bg-fly-orangeDark'
+                    }">
+                    ${ex.doneSets}/${ex.totalSets} séries ${ex.doneSets >= ex.totalSets ? '✓' : ''}
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+
+            <button type="button" onclick="finishStudentWorkout('${escapeHtml(st.id)}')"
+              class="w-full py-3.5 rounded-2xl bg-fly-teal hover:bg-fly-tealLight text-white font-display font-bold text-sm shadow-md transition mt-2">
+              Finalizar Treino &amp; Gerar Card Instagram / TikTok
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function openStudentPainModal(studentId, exId) {
+      const st = getStudent(studentId);
+      const ex = st.exercises.find((e) => e.id === exId);
+      openModal(`Sinalizar Desconforto · ${ex.name}`, `
+        <p class="text-xs text-slate-600">Seu aviso aparece na hora na tela do professor da sala para adaptar o exercício com segurança.</p>
+        <input id="studentPainInput" type="text" placeholder="Ex: incômodo leve no joelho direito (3/10)" class="w-full px-3 py-2.5 rounded-xl border border-fly-border text-xs" />
+        <button type="button" onclick="saveStudentPain('${escapeHtml(studentId)}', '${escapeHtml(exId)}')"
+          class="w-full py-2.5 rounded-xl bg-red-600 text-white font-bold text-xs hover:bg-red-700 transition">
+          Enviar Alerta ao Professor
+        </button>
+      `);
+    }
+
+    function saveStudentPain(studentId, exId) {
+      const txt = document.getElementById('studentPainInput').value.trim();
+      if (!txt) {
+        showToast('Descreva brevemente o desconforto.');
+        return;
+      }
+      const st = getStudent(studentId);
+      const ex = st.exercises.find((e) => e.id === exId);
+      ex.pain = txt;
+      saveState();
+      closeModal();
+      renderApp();
+      showToast('Alerta enviado ao professor do turno!');
+    }
+
+    function renderStudentBooking(st) {
+      const maxCap = appState.rules.maxCapacityPerHour;
+      return `
+        <div class="space-y-4 animate-fade">
+          <!-- Cartão de Horário Fixo & Créditos -->
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span class="px-2.5 py-1 rounded-full bg-fly-tealSoft text-fly-teal text-[11px] font-bold">Seu Plano: ${escapeHtml(st.plan)}</span>
+              <h2 class="font-display font-bold text-lg text-fly-teal mt-1.5">Horário Fixo: ${escapeHtml(st.fixedDays)}</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Desmarque com até <strong>${appState.rules.cancelNoticeHours}h</strong> de antecedência para gerar crédito automático de reposição.
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-fly-orangeSoft border border-fly-orange/30 text-center min-w-[140px]">
+              <div class="text-[11px] font-bold text-fly-orangeDark uppercase">Créditos Disponíveis</div>
+              <div class="font-display font-bold text-3xl text-fly-orange num">${st.credits}</div>
+              <div class="text-[10px] text-slate-500">Validade: ${appState.rules.creditValidityDays} dias</div>
+            </div>
+          </div>
+
+          <!-- Horários do Dia (Desmarcar / Agendar Reposição / Lista de Espera) -->
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs space-y-3">
+            <h3 class="font-display font-bold text-base text-fly-teal">Horários Disponíveis &amp; Professores por Turno</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${appState.slots.map((sl) => {
+                const prof = getTeacher(sl.teacherId);
+                const isBooked = sl.bookedStudentIds.includes(st.id);
+                const isWaitlisted = sl.waitlistIds.includes(st.id);
+                const trialsCount = getTrialLeadsForSlot(sl.id).length;
+                const freeSpots = Math.max(0, maxCap - (sl.bookedStudentIds.length + trialsCount));
+
+                return `
+                  <div class="p-4 rounded-2xl border ${isBooked ? 'bg-fly-tealSoft/50 border-fly-teal/40' : 'bg-fly-bgSoft border-fly-border'} flex flex-col justify-between gap-3">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2.5">
+                        <span class="px-3 py-1.5 rounded-xl bg-fly-teal text-white font-display font-bold text-sm num">${escapeHtml(sl.time)}</span>
+                        ${getTeacherAvatarSVG(prof.id, 'w-10 h-10')}
+                        <div>
+                          <div class="text-xs font-bold text-fly-teal">${escapeHtml(prof.name)}</div>
+                          <div class="text-[11px] text-slate-500">${escapeHtml(prof.specialty)}</div>
+                        </div>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                        isBooked
+                          ? 'bg-fly-teal text-white'
+                          : freeSpots > 0
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                      }">
+                        ${isBooked ? 'Confirmado ✓' : freeSpots > 0 ? `${freeSpots} vaga(s)` : 'Lotado'}
+                      </span>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2 border-t border-fly-border/80">
+                      <span class="text-[11px] text-slate-500">
+                        ${sl.hoursFromNow <= 0 ? 'Horário em andamento / passado' : `Faltam ${sl.hoursFromNow}h para a aula`}
+                      </span>
+                      ${isBooked
+                        ? `<button type="button" onclick="studentCancelSlot('${escapeHtml(st.id)}', '${escapeHtml(sl.id)}')"
+                            class="px-3 py-1.5 rounded-xl bg-white border border-red-200 text-red-600 hover:bg-red-600 hover:text-white text-xs font-bold transition">
+                            Desmarcar
+                          </button>`
+                        : freeSpots > 0
+                          ? `<button type="button" onclick="studentBookSlot('${escapeHtml(st.id)}', '${escapeHtml(sl.id)}')"
+                              class="px-3 py-1.5 rounded-xl bg-fly-orange text-white hover:bg-fly-orangeDark text-xs font-bold transition">
+                              Agendar Reposição
+                            </button>`
+                          : `<button type="button" onclick="studentJoinWaitlist('${escapeHtml(st.id)}', '${escapeHtml(sl.id)}')"
+                              class="px-3 py-1.5 rounded-xl ${isWaitlisted ? 'bg-amber-600 text-white' : 'bg-white border border-amber-300 text-amber-800'} text-xs font-bold transition">
+                              ${isWaitlisted ? 'Na Lista de Espera ✓' : 'Entrar na Espera'}
+                            </button>`
+                      }
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function studentCancelSlot(studentId, slotId) {
+      const st = getStudent(studentId);
+      const sl = getSlot(slotId);
+      const minH = appState.rules.cancelNoticeHours;
+
+      if (sl.hoursFromNow < minH) {
+        openModal('Prazo de Antecedência Expirado', `
+          <p class="text-xs text-slate-600 leading-relaxed">
+            A regra da <strong>FlyPersonal</strong> exige <strong>${minH} horas</strong> de antecedência para desmarcação com crédito automático (faltam ${Math.max(0, sl.hoursFromNow)}h para a aula das ${sl.time}).
+          </p>
+          <p class="text-xs text-slate-500">Em caso de imprevisto médico, fale diretamente com a Gabriela no WhatsApp do studio.</p>
+          <button type="button" onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-fly-teal text-white font-bold text-xs">Entendi</button>
+        `);
+        return;
+      }
+
+      sl.bookedStudentIds = sl.bookedStudentIds.filter((id) => id !== studentId);
+      st.credits = Number(st.credits || 0) + 1;
+
+      if (sl.waitlistIds.length > 0) {
+        const nextStudentId = sl.waitlistIds.shift();
+        sl.bookedStudentIds.push(nextStudentId);
+      }
+
+      saveState();
+      renderApp();
+      showToast(`Aula das ${sl.time} desmarcada! +1 crédito de reposição liberado.`);
+    }
+
+    function studentBookSlot(studentId, slotId) {
+      const st = getStudent(studentId);
+      const sl = getSlot(slotId);
+      const minH = appState.rules.rescheduleNoticeHours;
+
+      if (sl.hoursFromNow < minH) {
+        showToast(`Agendamento online exige pelo menos ${minH}h de antecedência.`);
+        return;
+      }
+      if (st.credits <= 0) {
+        showToast('Você não possui créditos de reposição disponíveis no momento.');
+        return;
+      }
+      const trialsCount = getTrialLeadsForSlot(sl.id).length;
+      if (sl.bookedStudentIds.length + trialsCount >= appState.rules.maxCapacityPerHour) {
+        showToast('Este horário acabou de lotar.');
+        return;
+      }
+
+      sl.bookedStudentIds.push(studentId);
+      st.credits -= 1;
+      saveState();
+      renderApp();
+      showToast(`Reposição agendada às ${sl.time} com ${getTeacher(sl.teacherId).name}!`);
+    }
+
+    function studentJoinWaitlist(studentId, slotId) {
+      const sl = getSlot(slotId);
+      if (!sl.waitlistIds.includes(studentId)) {
+        sl.waitlistIds.push(studentId);
+        saveState();
+        renderApp();
+        showToast(`Você entrou na lista de espera das ${sl.time}!`);
+      }
+    }
+
+    function renderStudentProgress(st) {
+      return `
+        <div class="space-y-4 animate-fade">
+          <!-- Perfil Privado do Aluno (Foto só para ele - LGPD) -->
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              ${getStudentAvatarHTML(st, 'w-16 h-16')}
+              <div>
+                <h2 class="font-display font-bold text-lg text-fly-teal">${escapeHtml(st.name)}</h2>
+                <div class="text-xs text-slate-500">${escapeHtml(st.plan)} · Sequência ativa: <strong class="text-fly-orange">${st.streakWeeks} semanas</strong></div>
+                <div class="text-[11px] text-emerald-700 font-semibold mt-1">🔒 Sua foto é privada e visível apenas no seu perfil (LGPD).</div>
+              </div>
+            </div>
+            <label class="px-3.5 py-2 rounded-xl bg-fly-tealSoft text-fly-teal hover:bg-fly-teal hover:text-white text-xs font-bold cursor-pointer transition">
+              Alterar Minha Foto
+              <input type="file" accept="image/*" class="hidden" onchange="handleStudentPhotoUpload('${escapeHtml(st.id)}', this)" />
+            </label>
+          </div>
+
+          <!-- Histórico de Treinos -->
+          <div class="bg-white p-5 rounded-2xl border border-fly-border shadow-2xs space-y-3">
+            <h3 class="font-display font-bold text-base text-fly-teal">Histórico de Sessões &amp; Feedback dos Professores</h3>
+            ${st.history.map((h) => `
+              <div class="p-3.5 rounded-xl bg-fly-bgSoft border border-fly-border">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-fly-teal">${escapeHtml(h.workout)}</span>
+                  <span class="text-[11px] text-slate-500 num">${escapeHtml(h.date)}</span>
+                </div>
+                <div class="text-[11px] text-fly-orangeDark font-semibold mt-0.5">${escapeHtml(h.teacher)}</div>
+                <p class="text-xs text-slate-600 mt-1">${escapeHtml(h.note)}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleStudentPhotoUpload(studentId, inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        appState.studentPhotos[studentId] = ev.target.result;
+        saveState();
+        renderApp();
+        showToast('Foto privada atualizada no seu perfil!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* ========================================================================
+       11. CRONÔMETRO DE DESCANSO & CARD COMPARTILHÁVEL 9:16 (INSTAGRAM / TIKTOK)
+       ======================================================================== */
+    let restTimerHandle = null;
+    function openRestTimerModal(sec) {
+      let remaining = sec || 60;
+      clearInterval(restTimerHandle);
+      openModal('Cronômetro de Descanso', `
+        <div class="text-center py-4 space-y-4">
+          <div id="restClockDisplay" class="font-display font-bold text-5xl text-fly-teal num">01:00</div>
+          <p class="text-xs text-slate-500">Aviso sonoro automático ao finalizar o intervalo.</p>
+          <div class="flex justify-center gap-2">
+            <button type="button" onclick="openRestTimerModal(45)" class="px-3 py-1.5 rounded-xl bg-fly-bgSoft border border-fly-border text-xs font-bold">45s</button>
+            <button type="button" onclick="openRestTimerModal(60)" class="px-3 py-1.5 rounded-xl bg-fly-bgSoft border border-fly-border text-xs font-bold">60s</button>
+            <button type="button" onclick="openRestTimerModal(90)" class="px-3 py-1.5 rounded-xl bg-fly-bgSoft border border-fly-border text-xs font-bold">90s</button>
+          </div>
+        </div>
+      `);
+      const updateDisplay = () => {
+        const el = document.getElementById('restClockDisplay');
+        if (!el) {
+          clearInterval(restTimerHandle);
+          return;
+        }
+        const mm = String(Math.floor(remaining / 60)).padStart(2, '0');
+        const ss = String(remaining % 60).padStart(2, '0');
+        el.textContent = `${mm}:${ss}`;
+        if (remaining <= 0) {
+          clearInterval(restTimerHandle);
+          el.textContent = '00:00 · Valendo!';
+          el.classList.add('text-fly-orange');
+          playBeep();
+        }
+        remaining -= 1;
+      };
+      updateDisplay();
+      restTimerHandle = setInterval(updateDisplay, 1000);
+    }
+
+    function finishStudentWorkout(studentId) {
+      const st = getStudent(studentId);
+      const mySlot = getSlot(st.fixedSlotId);
+      const prof = getTeacher(mySlot.teacherId);
+      st.streakWeeks = Number(st.streakWeeks || 0) + 1;
+      st.history.unshift({
+        date: '10/12/2026',
+        workout: st.workoutTitle,
+        teacher: prof.name,
+        note: 'Treino concluído com sucesso e compartilhado.'
+      });
+      saveState();
+      playBeep();
+
+      openModal('Treino Concluído! Compartilhe nos Stories', `
+        <p class="text-xs text-slate-600">Gere seu card vertical 9:16 oficial da <strong>FlyPersonal</strong> para postar no Instagram Stories, TikTok ou WhatsApp:</p>
+        <div class="flex justify-center">
+          <canvas id="shareCardCanvas" width="540" height="960" class="w-56 h-auto rounded-2xl shadow-lg border border-fly-border"></canvas>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-2">
+          <button type="button" onclick="downloadShareCardPng('${escapeHtml(st.name)}')"
+            class="py-2.5 px-3 rounded-xl bg-fly-teal text-white font-bold text-xs hover:bg-fly-tealLight transition">
+            Baixar Imagem (PNG)
+          </button>
+          <button type="button" onclick="shareCardNative('${escapeHtml(st.name)}')"
+            class="py-2.5 px-3 rounded-xl bg-fly-orange text-white font-bold text-xs hover:bg-fly-orangeDark transition">
+            Compartilhar Agora
+          </button>
+        </div>
+      `);
+
+      setTimeout(() => drawShareCardCanvas(st, prof), 30);
+    }
+
+    function drawShareCardCanvas(st, prof) {
+      const canvas = document.getElementById('shareCardCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      // Fundo degradê azul petróleo oficial FlyPersonal
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#0D3B49');
+      grad.addColorStop(1, '#07222B');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Círculos decorativos laranja e dourado
+      ctx.fillStyle = 'rgba(245, 130, 32, 0.14)';
+      ctx.beginPath();
+      ctx.arc(W - 60, 150, 220, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(251, 176, 59, 0.10)';
+      ctx.beginPath();
+      ctx.arc(60, H - 140, 210, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Logo oficial 'Fly' em branco + Pena Laranja no topo do card 9:16
+      ctx.save();
+      ctx.translate(125, 62);
+      ctx.scale(2.55, 2.55);
+
+      ctx.fillStyle = '#F58220';
+      const featherPath = new Path2D('M50 21.5C54 18 58 17.2 61.5 17.5C74 10.5 93 6.2 114 5C110.5 11.5 104 14.5 98.5 15L96 13.2C92.5 16.8 86.5 18.2 81.5 18L79.5 16.3C75.5 19 69.5 19.6 64 19C59.5 19.2 55 20.6 51.2 23.2L50 21.5Z');
+      ctx.fill(featherPath);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill(new Path2D('M18 17H48L46 25H27L25 32H42L40 40H23L19 56H10L18 17Z'));
+      ctx.fill(new Path2D('M51 24H60L53 56H44L51 24Z'));
+      ctx.fill(new Path2D('M63 28H72L75 45L85 28H94L73 68H64L70 55L63 28Z'));
+      ctx.restore();
+
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '700 18px Inter, sans-serif';
+      ctx.fillText('PERSONAL TRAINER · BALNEÁRIO CAMBORIÚ', 72, 248);
+
+      // Badge "TREINO CONCLUÍDO"
+      ctx.fillStyle = '#F58220';
+      ctx.beginPath();
+      ctx.roundRect(130, 310, 280, 48, 24);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 20px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('TREINO CONCLUÍDO ✓', W / 2, 341);
+
+      // Nome do Aluno e Treino
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 38px Space Grotesk, Inter, sans-serif';
+      ctx.fillText(st.name, W / 2, 430);
+
+      ctx.fillStyle = '#FBB03B';
+      ctx.font = '600 22px Inter, sans-serif';
+      ctx.fillText(st.workoutTitle, W / 2, 475);
+
+      // Bloco de Métricas
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath();
+      ctx.roundRect(60, 535, W - 120, 170, 24);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 36px Space Grotesk, Inter, sans-serif';
+      ctx.fillText(`${st.streakWeeks} SEMANAS`, W / 2, 605);
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '500 20px Inter, sans-serif';
+      ctx.fillText(`Consistência na Fly · ${prof.name}`, W / 2, 645);
+
+      // Rodapé @flypersonal_
+      ctx.fillStyle = '#F58220';
+      ctx.font = '800 26px Inter, sans-serif';
+      ctx.fillText('@flypersonal_', W / 2, 855);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '500 18px Inter, sans-serif';
+      ctx.fillText('Excelência em treinamento personalizado e saúde', W / 2, 892);
+    }
+
+    function downloadShareCardPng(studentName) {
+      const canvas = document.getElementById('shareCardCanvas');
+      if (!canvas) return;
+      const link = document.createElement('a');
+      link.download = `flypersonal_${studentName.toLowerCase().replace(/\s+/g, '_')}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Card 9:16 baixado! Pronto para postar nos Stories ou TikTok.');
+    }
+
+    async function shareCardNative(studentName) {
+      const canvas = document.getElementById('shareCardCanvas');
+      if (!canvas) return;
+      try {
+        const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+        const file = new File([blob], 'treino_flypersonal.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'Treino Concluído · FlyPersonal',
+            text: `Mais um treino entregue na @flypersonal_! (${studentName})`
+          });
+          return;
+        }
+      } catch (e) {}
+      downloadShareCardPng(studentName);
+    }
+
+    /* ========================================================================
+       12. MODAL DE BOAS-VINDAS (ROTEIRO DE DEMONSTRAÇÃO PARA GABRIELA)
+       ======================================================================== */
+    function openWelcomeTourModal() {
+      openModal('Bem-vinda ao Protótipo FlyPersonal!', `
+        <div class="flex items-center gap-3 p-3 rounded-2xl bg-fly-bgSoft border border-fly-border">
+          ${getFlyLogoSVG()}
+          <div class="text-xs text-slate-600">
+            Esboço exclusivo criado para a <strong>Gabriela</strong> visualizar a gestão completa do studio em 3 perfis sincronizados.
+          </div>
+        </div>
+        <div class="space-y-2.5 text-xs">
+          <button type="button" onclick="closeModal(); setRole('admin');"
+            class="w-full p-3 rounded-xl bg-fly-tealSoft/70 hover:bg-fly-tealSoft border border-fly-teal/20 text-left transition">
+            <div class="font-bold text-fly-teal">1. Admin · Gabriela (Você está aqui)</div>
+            <div class="text-slate-600 mt-0.5">Pesquise qualquer aluno no topo (Ficha 360º), acompanhe o DRE Financeiro, Radar de Churn e Funil de Aula Experimental.</div>
+          </button>
+          <button type="button" onclick="closeModal(); setRole('teacher');"
+            class="w-full p-3 rounded-xl bg-fly-orangeSoft hover:bg-fly-orange/15 border border-fly-orange/30 text-left transition">
+            <div class="font-bold text-fly-orangeDark">2. Perfil Professor (Sala Ao Vivo)</div>
+            <div class="text-slate-600 mt-0.5">Veja os alunos do turno, a Passagem de Bastão clínica e registre séries/cargas em tempo real.</div>
+          </button>
+          <button type="button" onclick="closeModal(); setRole('student');"
+            class="w-full p-3 rounded-xl bg-fly-bgSoft hover:bg-slate-100 border border-fly-border text-left transition">
+            <div class="font-bold text-fly-teal">3. Perfil Aluno (Ex: Camila Rocha)</div>
+            <div class="text-slate-600 mt-0.5">Desmarque e reponha aulas vendo o professor do turno, altere foto privada e gere o Card 9:16 para Instagram/TikTok.</div>
+          </button>
+        </div>
+        <button type="button" onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-fly-teal text-white font-bold text-xs">
+          Explorar Aplicativo
+        </button>
+      `);
+    }
+
+    /* ========================================================================
+       13. RENDERIZAÇÃO PRINCIPAL & INICIALIZAÇÃO
+       ======================================================================== */
+    function renderApp() {
+      renderHeaderControls();
+      const main = document.getElementById('mainContent');
+      if (appState.role === 'teacher') {
+        main.innerHTML = renderTeacherView();
+      } else if (appState.role === 'student') {
+        main.innerHTML = renderStudentView();
+      } else {
+        main.innerHTML = renderAdminView();
+      }
+    }
+
+    document.getElementById('modalBackdrop').addEventListener('click', function (e) {
+      if (e.target === this) closeModal();
+    });
+
+    document.addEventListener('click', function (e) {
+      const wrap = document.getElementById('adminGlobalSearchWrap');
+      const dropdown = document.getElementById('adminGlobalSearchDropdown');
+      if (wrap && dropdown && !wrap.contains(e.target)) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    renderApp();
+    if (!sessionStorage.getItem('fly_welcome_shown')) {
+      sessionStorage.setItem('fly_welcome_shown', '1');
+      openWelcomeTourModal();
+    }
+  </script>
+</body>
+</html>
